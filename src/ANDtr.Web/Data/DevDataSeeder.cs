@@ -1,20 +1,18 @@
+using ANDtr.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ANDtr.Web.Data;
 
-/// <summary>
-/// Development-only seeding: applies migrations, creates the application roles and
-/// one test user per role. Test user credentials come from configuration
-/// (dotnet user-secrets), never from code. Missing credentials are logged and skipped.
-/// </summary>
 public sealed class DevDataSeeder(
     ApplicationDbContext db,
-    UserManager<IdentityUser> userManager,
+    UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole> roleManager,
     IConfiguration configuration,
     ILogger<DevDataSeeder> logger)
 {
+    private const string TestOrganisationName = "Test Customer Organisation";
+
     public async Task SeedAsync()
     {
         await db.Database.MigrateAsync();
@@ -27,11 +25,27 @@ public sealed class DevDataSeeder(
             }
         }
 
-        await EnsureTestUserAsync(Roles.Employee);
-        await EnsureTestUserAsync(Roles.Customer);
+        var organisation = await EnsureTestOrganisationAsync();
+
+        await EnsureTestUserAsync(Roles.Employee, null);
+        await EnsureTestUserAsync(Roles.Customer, organisation.Id);
+        await EnsureTestUserAsync(Roles.Admin, null);
     }
 
-    private async Task EnsureTestUserAsync(string role)
+    private async Task<CustomerOrganisation> EnsureTestOrganisationAsync()
+    {
+        var organisation = await db.CustomerOrganisations.FirstOrDefaultAsync(o => o.Name == TestOrganisationName);
+        if (organisation is null)
+        {
+            organisation = new CustomerOrganisation { Name = TestOrganisationName };
+            db.CustomerOrganisations.Add(organisation);
+            await db.SaveChangesAsync();
+        }
+
+        return organisation;
+    }
+
+    private async Task EnsureTestUserAsync(string role, int? organisationId)
     {
         var email = configuration[$"Seed:{role}:Email"];
         var password = configuration[$"Seed:{role}:Password"];
@@ -47,12 +61,23 @@ public sealed class DevDataSeeder(
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            // RequireConfirmedAccount is on, so seeded users are pre-confirmed to allow login.
-            user = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
+            user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                OrganisationId = organisationId,
+            };
+
             if (!LogIfFailed(await userManager.CreateAsync(user, password), $"create {role} test user"))
             {
                 return;
             }
+        }
+        else if (user.OrganisationId != organisationId)
+        {
+            user.OrganisationId = organisationId;
+            LogIfFailed(await userManager.UpdateAsync(user), $"assign {role} test user to its organisation");
         }
 
         if (!await userManager.IsInRoleAsync(user, role))
