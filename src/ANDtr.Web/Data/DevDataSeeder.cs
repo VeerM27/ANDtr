@@ -8,6 +8,7 @@ public sealed class DevDataSeeder(
     ApplicationDbContext db,
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole> roleManager,
+    NoticeImporter noticeImporter,
     IConfiguration configuration,
     ILogger<DevDataSeeder> logger)
 {
@@ -30,6 +31,8 @@ public sealed class DevDataSeeder(
         await EnsureTestUserAsync(Roles.Employee, null);
         await EnsureTestUserAsync(Roles.Customer, organisation.Id);
         await EnsureTestUserAsync(Roles.Admin, null);
+
+        await noticeImporter.ImportAsync();
     }
 
     private async Task<CustomerOrganisation> EnsureTestOrganisationAsync()
