@@ -1,6 +1,7 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
+using ANDtr.Web.Data;
 using ANDtr.Web.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ANDtr.Web.Controllers;
 
@@ -8,11 +9,21 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
-        return View();
-    }
+        if (User.IsInRole(Roles.Employee))
+        {
+            return RedirectToAction("Index", "Search");
+        }
 
-    public IActionResult Privacy()
-    {
+        if (User.IsInRole(Roles.Customer))
+        {
+            return RedirectToAction("Index", "SharedReviews");
+        }
+
+        if (User.IsInRole(Roles.Admin))
+        {
+            return RedirectToAction("Index", "Users", new { area = "Admin" });
+        }
+
         return View();
     }
 
