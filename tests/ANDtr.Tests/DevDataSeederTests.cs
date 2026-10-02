@@ -1,15 +1,17 @@
 using ANDtr.Web.Data;
+using ANDtr.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 
 namespace ANDtr.Tests;
 
 public sealed class DevDataSeederTests : IDisposable
 {
-    // In-memory SQLite lives as long as this connection stays open.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
     public DevDataSeederTests() => _connection.Open();
@@ -25,9 +27,10 @@ public sealed class DevDataSeederTests : IDisposable
 
         using var scope = provider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.True(await roleManager.RoleExistsAsync(Roles.Employee));
         Assert.True(await roleManager.RoleExistsAsync(Roles.Customer));
+        Assert.True(await roleManager.RoleExistsAsync(Roles.Admin));
         Assert.Empty(userManager.Users);
     }
 
@@ -45,7 +48,7 @@ public sealed class DevDataSeederTests : IDisposable
         await SeedAsync(provider);
 
         using var scope = provider.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var employee = await userManager.FindByEmailAsync("employee@test.local");
         var customer = await userManager.FindByEmailAsync("customer@test.local");
         Assert.NotNull(employee);
@@ -71,8 +74,8 @@ public sealed class DevDataSeederTests : IDisposable
 
         using var scope = provider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-        Assert.Equal(2, roleManager.Roles.Count());
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.Equal(3, roleManager.Roles.Count());
         Assert.Single(userManager.Users);
     }
 
@@ -88,7 +91,7 @@ public sealed class DevDataSeederTests : IDisposable
         await SeedAsync(provider);
 
         using var scope = provider.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.Empty(userManager.Users);
     }
 
@@ -98,9 +101,11 @@ public sealed class DevDataSeederTests : IDisposable
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         services.AddLogging();
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
-        services.AddIdentityCore<IdentityUser>()
+        services.AddIdentityCore<ApplicationUser>()
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development, ContentRootPath = AppContext.BaseDirectory });
+        services.AddScoped<NoticeImporter>();
         services.AddScoped<DevDataSeeder>();
         return services.BuildServiceProvider();
     }
