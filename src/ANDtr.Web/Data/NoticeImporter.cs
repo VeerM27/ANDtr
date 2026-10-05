@@ -14,23 +14,33 @@ public sealed partial class NoticeImporter(
 {
     private const string DefaultRelativePath = "../../data/private/FDAdataset.xlsx";
 
-    private const int ProductCode = 2;
-    private const int ProductCodeName = 3;
-    private const int RegulationNumber = 4;
-    private const int WebAddress = 5;
-    private const int RecallNumber = 6;
-    private const int ProductDescription = 7;
-    private const int TradeName = 8;
-    private const int RecallClass = 9;
-    private const int CenterClassificationDate = 10;
-    private const int PostedInternetDate = 11;
-    private const int TerminationDate = 12;
-    private const int FeiNumber = 13;
-    private const int FirmName = 14;
-    private const int ManufacturerRecallReason = 15;
+    // Columns are found by header name, not by position, because the dataset's unnamed first column
+    // is a merge leftover the module leader is removing. Names are normalised before matching, so
+    // "PRODUCT CODE", "Product Code" and "product_code" all resolve to the same column.
+    private const string ProductCode = "PRODUCT_CODE";
+    private const string ProductCodeName = "PRODUCT_CODE_NAME";
+    private const string RegulationNumber = "REGULATION_NUMBER";
+    private const string WebAddress = "WEB_ADDRESS";
+    private const string RecallNumber = "RECALL_NUMBER";
+    private const string ProductDescription = "PRODUCT_DESCRIPTION";
+    private const string TradeName = "TRADE_NAME";
+    private const string RecallClass = "RECALL_CLASS";
+    private const string CenterClassificationDate = "CENTER_CLASSIFICATION_DT";
+    private const string PostedInternetDate = "POSTED_INTERNET_DT";
+    private const string TerminationDate = "TERMINATION_DT";
+    private const string FeiNumber = "FEI_NUMBER";
+    private const string FirmName = "FIRM_NAME";
+    private const string ManufacturerRecallReason = "MANUFACTURER_RECALL_REASON";
+
+    // ProductCode is required because (RecallNumber, ProductCode) is the unique index on Notice.
+    private static readonly string[] RequiredColumns =
+        [ProductCode, RecallNumber, RecallClass, CenterClassificationDate];
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRuns();
+
+    [GeneratedRegex("[^A-Z0-9]+")]
+    private static partial Regex NonAlphanumericRuns();
 
     public async Task ImportAsync()
     {
@@ -55,21 +65,38 @@ public sealed partial class NoticeImporter(
         using var workbook = new XLWorkbook(path);
         var sheet = workbook.Worksheet(1);
 
+        var headerRow = sheet.RowsUsed().FirstOrDefault();
+        if (headerRow is null)
+        {
+            logger.LogError("Skipping dataset import: {Path} has no rows.", Path.GetFullPath(path));
+            return;
+        }
+
+        var columns = ResolveColumns(headerRow);
+        var missing = RequiredColumns.Where(name => !columns.ContainsKey(name)).ToArray();
+        if (missing.Length > 0)
+        {
+            logger.LogError(
+                "Skipping dataset import: {Path} is missing the required columns {Missing}. Headers found: {Found}.",
+                Path.GetFullPath(path), string.Join(", ", missing), string.Join(", ", columns.Keys));
+            return;
+        }
+
         var notices = new List<Notice>();
         var skippedWithoutRecallNumber = 0;
         var skippedUnparsable = 0;
 
-        foreach (var row in sheet.RowsUsed().Skip(1))
+        foreach (var row in sheet.RowsUsed().Where(r => r.RowNumber() > headerRow.RowNumber()))
         {
-            var recallNumber = Text(row, RecallNumber);
+            var recallNumber = Text(row, columns, RecallNumber);
             if (recallNumber is null)
             {
                 skippedWithoutRecallNumber++;
                 continue;
             }
 
-            var centerClassificationDate = Date(row, CenterClassificationDate);
-            if (centerClassificationDate is null || !int.TryParse(Text(row, RecallClass), out var recallClass))
+            var centerClassificationDate = Date(row, columns, CenterClassificationDate);
+            if (centerClassificationDate is null || !int.TryParse(Text(row, columns, RecallClass), out var recallClass))
             {
                 skippedUnparsable++;
                 logger.LogWarning("Skipping dataset row {Row}: recall class or classification date could not be read.", row.RowNumber());
@@ -78,20 +105,20 @@ public sealed partial class NoticeImporter(
 
             notices.Add(new Notice
             {
-                ProductCode = Text(row, ProductCode) ?? string.Empty,
-                ProductCodeName = Text(row, ProductCodeName) ?? string.Empty,
-                RegulationNumber = Text(row, RegulationNumber) ?? string.Empty,
-                WebAddress = Text(row, WebAddress) ?? string.Empty,
+                ProductCode = Text(row, columns, ProductCode) ?? string.Empty,
+                ProductCodeName = Text(row, columns, ProductCodeName) ?? string.Empty,
+                RegulationNumber = Text(row, columns, RegulationNumber) ?? string.Empty,
+                WebAddress = Text(row, columns, WebAddress) ?? string.Empty,
                 RecallNumber = recallNumber,
-                ProductDescription = Text(row, ProductDescription) ?? string.Empty,
-                TradeName = Text(row, TradeName),
+                ProductDescription = Text(row, columns, ProductDescription) ?? string.Empty,
+                TradeName = Text(row, columns, TradeName),
                 RecallClass = recallClass,
                 CenterClassificationDate = centerClassificationDate.Value,
-                PostedInternetDate = Date(row, PostedInternetDate),
-                TerminationDate = Date(row, TerminationDate),
-                FeiNumber = Text(row, FeiNumber),
-                FirmName = Text(row, FirmName) ?? string.Empty,
-                ManufacturerRecallReason = Text(row, ManufacturerRecallReason) ?? string.Empty,
+                PostedInternetDate = Date(row, columns, PostedInternetDate),
+                TerminationDate = Date(row, columns, TerminationDate),
+                FeiNumber = Text(row, columns, FeiNumber),
+                FirmName = Text(row, columns, FirmName) ?? string.Empty,
+                ManufacturerRecallReason = Text(row, columns, ManufacturerRecallReason) ?? string.Empty,
             });
         }
 
@@ -107,6 +134,36 @@ public sealed partial class NoticeImporter(
             "Dataset import: {Imported} notices imported, {NoRecallNumber} rows skipped (no recall number), {Unparsable} rows skipped (unreadable class or date). Classes {Classes}.",
             notices.Count, skippedWithoutRecallNumber, skippedUnparsable, string.Join(" ", byClass));
     }
+
+    internal static Dictionary<string, int> ResolveColumns(IXLRow headerRow)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var cell in headerRow.CellsUsed())
+        {
+            var name = NormaliseHeader(cell.GetFormattedString());
+            if (name.Length > 0)
+            {
+                columns[name] = cell.Address.ColumnNumber;
+            }
+        }
+
+        return columns;
+    }
+
+    private static string NormaliseHeader(string header)
+    {
+        var upper = header.ToUpperInvariant();
+        return NonAlphanumericRuns().Replace(upper, "_").Trim('_');
+    }
+
+    // A column the file does not have behaves exactly like an empty cell, so a dataset that drops an
+    // optional column still imports.
+    private static string? Text(IXLRow row, Dictionary<string, int> columns, string name) =>
+        columns.TryGetValue(name, out var column) ? Text(row, column) : null;
+
+    private static DateOnly? Date(IXLRow row, Dictionary<string, int> columns, string name) =>
+        columns.TryGetValue(name, out var column) ? Date(row, column) : null;
 
     private static string? Text(IXLRow row, int column)
     {
