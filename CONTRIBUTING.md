@@ -25,11 +25,14 @@ minutes. This file covers the conventions we hold each other to afterwards.
 
 ```
 ANDtr.sln
-src/ANDtr.Web/          MVC app (Controllers/, Views/, Models/, Data/, Areas/Identity/)
+src/ANDtr.Web/          MVC app (Controllers/, Views/, Models/, Data/, Areas/)
+  Models/               Domain entities, one per file
   Data/ApplicationDbContext.cs
   Data/Migrations/      EF Core migrations
   Data/Roles.cs         Role name constants
-  Data/DevDataSeeder.cs Development-only roles + test users
+  Data/DevDataSeeder.cs Development-only roles, test users, test organisation
+  Data/NoticeImporter.cs Development-only dataset import
+  Areas/Admin/          Admin MVC area
 tests/ANDtr.Tests/      xUnit tests
 .config/dotnet-tools.json   local tools (dotnet-ef)
 data/private/           client dataset - git-ignored, never commit
@@ -41,10 +44,12 @@ data/private/           client dataset - git-ignored, never commit
 |---|---|
 | `Employee` | search notices, select notices for a risk review, comment, create findings, share findings with customers |
 | `Customer` | view findings shared with them, add comments; nothing else |
+| `Admin` | manage users and customer organisations, manage the dataset, read the activity log |
 
 Three rules, and the third is the one that bites:
 
-- Use the constants in `Roles` (`Roles.Employee`, `Roles.Customer`) rather than string literals.
+- Use the constants in `Roles` (`Roles.Employee`, `Roles.Customer`, `Roles.Admin`) rather than string
+  literals.
 - Enforce access on the server with `[Authorize(Roles = Roles.Employee)]`, or with a policy. Hiding
   a button in a view is not access control.
 - A customer must only ever see findings shared with *their* account. Check ownership in the query
@@ -55,7 +60,9 @@ Three rules, and the third is the one that bites:
 `Program.cs` registers Identity with `.AddRoles<IdentityRole>()`.
 
 `DevDataSeeder` runs **only when the environment is Development**. It applies migrations, creates
-the `Employee` and `Customer` roles, and creates one test user per role.
+the `Employee`, `Customer` and `Admin` roles, creates one test user per role, creates one
+`CustomerOrganisation` and assigns the test customer to it. It then calls `NoticeImporter`, which
+imports the dataset if the `Notices` table is empty.
 
 Test user credentials come from `dotnet user-secrets` — never from code, never from committed
 config:
@@ -65,12 +72,68 @@ dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Email" "employee@
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Password" "<password>"
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Email" "customer@andtr.local"
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Password" "<password>"
+dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Email" "admin@andtr.local"
+dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Password" "<password>"
 ```
 
 If a secret is missing, or Identity rejects the password (minimum 6 characters, with an uppercase
 letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and skips that user.
 Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`, because
 `RequireConfirmedAccount` is on.
+
+## Domain model
+
+The whole model ships in one migration, `InitialDomainModel`, so nobody needs to add a second
+migration to start their story. Entities live in `src/ANDtr.Web/Models/`, one per file, and the
+relationships, required fields and indexes are configured in `ApplicationDbContext.OnModelCreating`.
+
+| Entity | Fields |
+|---|---|
+| `ApplicationUser : IdentityUser` | `OrganisationId` (nullable), `IsActive` (defaults to `true`) |
+| `CustomerOrganisation` | `Id`, `Name` |
+| `Notice` | `Id`, `ProductCode`, `ProductCodeName`, `RegulationNumber`, `WebAddress`, `RecallNumber`, `ProductDescription`, `TradeName?`, `RecallClass`, `CenterClassificationDate`, `PostedInternetDate?`, `TerminationDate?`, `FeiNumber?`, `FirmName`, `ManufacturerRecallReason` |
+| `RiskReview` | `Id`, `Name`, `OwnerId` (employee), `OrganisationId?` (null until shared), `CreatedAt`, `SharedAt?` |
+| `ReviewNotice` | `Id`, `RiskReviewId`, `NoticeId`, `AddedAt` |
+| `Comment` | `Id`, `RiskReviewId`, `ReviewNoticeId?`, `AuthorId`, `Body`, `IsInternal`, `CreatedAt` |
+| `Notification` | `Id`, `UserId`, `RiskReviewId`, `Message`, `CreatedAt`, `IsRead` |
+| `ActivityLog` | `Id`, `UserId`, `Action`, `RiskReviewId?`, `CreatedAt` |
+
+Things worth knowing before you build on it:
+
+- `Notice` mirrors the dataset columns and nothing else. `RecallNumber` is **not** unique — 33 recalls
+  appear twice, under two different product codes. The unique key is `(RecallNumber, ProductCode)`,
+  which is indexed as such; `RecallNumber` alone has its own non-unique index for search.
+- A `Comment` with no `ReviewNoticeId` is a comment on the review as a whole; with one, it is a
+  comment on a single notice inside that review. When a comment has a `ReviewNoticeId`, that
+  `ReviewNotice` must belong to the same `RiskReviewId`. Set both from the same review in code; the
+  database does not enforce this.
+- `ReviewNotice` has a unique index on `(RiskReviewId, NoticeId)`, so a notice cannot be added to the
+  same review twice.
+- Deleting a `RiskReview` cascades to its `ReviewNotice`, `Comment` and `Notification` rows, and
+  nulls the `RiskReviewId` on its `ActivityLog` rows. Users and notices are never deleted by a
+  cascade — those relationships are restricted.
+
+## Area ownership
+
+One folder or area per feature. Employee and customer features are plain controllers; the admin
+features live in the `Admin` MVC area. Every controller carries
+`[Authorize(Roles = ...)]`, and every `Index` view is a heading and nothing more until its owner
+builds it out.
+
+| Feature | Controller | Role | Owner | Also works here |
+|---|---|---|---|---|
+| Search | `Controllers/SearchController.cs` | `Employee` | _TBC_ | |
+| Reviews | `Controllers/ReviewsController.cs` | `Employee` | _TBC_ | _TBC_ — comments and sharing |
+| Shared reviews | `Controllers/SharedReviewsController.cs` | `Customer` | _TBC_ — list | _TBC_ — detail view and comments |
+| Notifications | `Controllers/NotificationsController.cs` | `Customer` | _TBC_ | |
+| Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Admin` | Vrunda | Veer — deactivation |
+| Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
+| Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer | |
+| Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Admin` | Veer | |
+
+After signing in, each role lands on its own page — `HomeController.Index` redirects `Employee` to
+Search, `Customer` to Shared reviews and `Admin` to Admin users. The shared layout shows only the
+signed-in role's links.
 
 ## Testing
 
@@ -79,6 +142,9 @@ Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`
   EF InMemory provider. `DevDataSeederTests` is the example to copy.
 - Integration tests built on `WebApplicationFactory` **must** call `builder.UseEnvironment("Testing")`.
   The factory defaults to Development, which would run the dev seeder against a real database.
+  `WebAppFactory` already does this and signs in through the real Identity login form, so
+  `AuthorizationTests` exercises the actual cookie and role pipeline. Add a route there whenever you
+  add a controller.
 - New features need tests, and CI has to be green before anything merges.
 
 ## Coding conventions

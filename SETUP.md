@@ -50,11 +50,21 @@ dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Email" "employee@
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Password" "<choose-one>"
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Email" "customer@andtr.local"
 dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Password" "<choose-one>"
+dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Email" "admin@andtr.local"
+dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Password" "<choose-one>"
 ```
 
 ## 7. Add the dataset
 
 Put the client dataset in `data/private/` at the repo root. Git ignores this folder, so never move the dataset anywhere else in the repo.
+
+The app expects `data/private/FDAdataset.xlsx`. If yours sits elsewhere, point at it instead:
+
+```bash
+dotnet user-secrets --project src/ANDtr.Web set "Seed:DatasetPath" "/absolute/path/to/FDAdataset.xlsx"
+```
+
+On the first run in Development the notices are imported from it into the empty `Notices` table — 616 rows. Later runs skip the import because the table is no longer empty. If the file is missing the console says so and the app still starts, just with no notices.
 
 ## 8. Run
 
@@ -62,9 +72,11 @@ Put the client dataset in `data/private/` at the repo root. Git ignores this fol
 dotnet run --project src/ANDtr.Web
 ```
 
-Open <https://localhost:7095>. On first run the app creates `app.db`, the roles, and your two test users. Log in with each one to check it works.
+Open <https://localhost:7095>. On first run the app creates `app.db`, the three roles, your three test users, one test customer organisation, and imports the dataset.
 
-If the console shows `Skipping Employee test user` or `Skipping Customer test user`, step 6 is incomplete. Fix it and run the app again.
+Log in as each user. Each one lands on its own page and sees only its own navigation: the employee on Search, the customer on Shared reviews, the admin on Users.
+
+If the console shows `Skipping Employee test user`, `Skipping Customer test user` or `Skipping Admin test user`, step 6 is incomplete. Fix it and run the app again.
 
 ## 9. Workflow
 
