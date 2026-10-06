@@ -64,19 +64,28 @@ the `Employee`, `Customer` and `Admin` roles, creates one test user per role, cr
 `CustomerOrganisation` and assigns the test customer to it. It then calls `NoticeImporter`, which
 imports the dataset if the `Notices` table is empty.
 
-Test user credentials come from `dotnet user-secrets` — never from code, never from committed
-config:
+Test user credentials come from the `Seed` section of `appsettings.Development.json`, which is
+committed on purpose so the whole team and the markers share one set of logins with no setup:
 
-```bash
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Email" "employee@andtr.local"
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Employee:Password" "<password>"
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Email" "customer@andtr.local"
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Customer:Password" "<password>"
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Email" "admin@andtr.local"
-dotnet user-secrets --project src/ANDtr.Web set "Seed:Admin:Password" "<password>"
+```json
+"Seed": {
+  "Employee": { "Email": "employee@andtr.local", "Password": "ANDtr-Demo1!" },
+  "Customer": { "Email": "customer@andtr.local", "Password": "ANDtr-Demo1!" },
+  "Admin":    { "Email": "admin@andtr.local",    "Password": "ANDtr-Demo1!" }
+}
 ```
 
-If a secret is missing, or Identity rejects the password (minimum 6 characters, with an uppercase
+| Role | Email | Password |
+|---|---|---|
+| `Employee` | `employee@andtr.local` | `ANDtr-Demo1!` |
+| `Customer` | `customer@andtr.local` | `ANDtr-Demo1!` |
+| `Admin` | `admin@andtr.local` | `ANDtr-Demo1!` |
+
+These are demo credentials for local development only. Configuration order is unchanged, so
+`dotnet user-secrets` still overrides them if you set your own — but the app has to work with no
+user-secrets at all. `Seed:DatasetPath` stays a user-secret, since that path is per-machine.
+
+If a seed key is missing, or Identity rejects the password (minimum 6 characters, with an uppercase
 letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and skips that user.
 Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`, because
 `RequireConfirmedAccount` is on.
@@ -154,8 +163,10 @@ signed-in role's links.
 - Nullable reference types are enabled. Fix the warnings rather than suppressing them.
 - Use the async EF Core calls (`ToListAsync`, `SaveChangesAsync`) in controllers and services.
 - Keep controllers thin. Query and business logic belongs in services registered with DI.
-- No secrets in code or in committed config. `appsettings.Development.json` is committed and must
-  stay secret-free; use `dotnet user-secrets`.
+- No real secrets in code or in committed config — use `dotnet user-secrets`. The one deliberate
+  exception is the three `Seed:*` demo logins in `appsettings.Development.json`: they are throwaway
+  local-development credentials that teammates and the markers need from a fresh clone. Nothing else
+  goes in there.
 - Give migrations descriptive names — `AddFindingComments`, not `Update1`.
 - Never commit the client dataset or any `*.db` file.
 
@@ -187,7 +198,7 @@ Run these from the repository root.
 dotnet tool restore                                   # installs dotnet-ef from .config/dotnet-tools.json
 dotnet build
 dotnet test
-dotnet run --project src/ANDtr.Web                    # https://localhost:7095
+dotnet run --project src/ANDtr.Web                    # http://localhost:5156
 dotnet ef migrations add <Name> --project src/ANDtr.Web
 dotnet ef database update --project src/ANDtr.Web     # optional: the dev seeder migrates on startup
 ```

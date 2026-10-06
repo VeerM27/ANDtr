@@ -56,7 +56,7 @@ public sealed class DevDataSeeder(
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
             logger.LogWarning(
-                "Skipping {Role} test user: set Seed:{Role}:Email and Seed:{Role}:Password with dotnet user-secrets (see SETUP.md).",
+                "Skipping {Role} test user: Seed:{Role}:Email and Seed:{Role}:Password are missing from appsettings.Development.json (see SETUP.md).",
                 role, role, role);
             return;
         }

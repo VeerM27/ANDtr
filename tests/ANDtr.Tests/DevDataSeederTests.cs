@@ -95,10 +95,53 @@ public sealed class DevDataSeederTests : IDisposable
         Assert.Empty(userManager.Users);
     }
 
-    private ServiceProvider BuildServices(Dictionary<string, string?> settings)
+    [Fact]
+    public async Task SeedAsync_WithAppSettingsDevelopmentOnly_CreatesAllThreeUsers()
+    {
+        var appSettings = new ConfigurationBuilder()
+            .AddJsonFile(AppSettingsDevelopmentPath(), optional: false)
+            .Build();
+
+        await using var provider = BuildServices(appSettings);
+
+        await SeedAsync(provider);
+
+        using var scope = provider.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        foreach (var role in Roles.All)
+        {
+            var email = appSettings[$"Seed:{role}:Email"];
+            var password = appSettings[$"Seed:{role}:Password"];
+            Assert.False(string.IsNullOrWhiteSpace(email));
+            Assert.False(string.IsNullOrWhiteSpace(password));
+
+            var user = await userManager.FindByEmailAsync(email!);
+            Assert.NotNull(user);
+            Assert.True(user.EmailConfirmed);
+            Assert.True(await userManager.CheckPasswordAsync(user, password!));
+            Assert.Equal([role], await userManager.GetRolesAsync(user));
+
+            if (role == Roles.Customer)
+            {
+                Assert.NotNull(user.OrganisationId);
+            }
+            else
+            {
+                Assert.Null(user.OrganisationId);
+            }
+        }
+
+        Assert.Equal(3, userManager.Users.Count());
+    }
+
+    private ServiceProvider BuildServices(Dictionary<string, string?> settings) =>
+        BuildServices(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+
+    private ServiceProvider BuildServices(IConfiguration configuration)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        services.AddSingleton(configuration);
         services.AddLogging();
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
         services.AddIdentityCore<ApplicationUser>()
@@ -114,5 +157,18 @@ public sealed class DevDataSeederTests : IDisposable
     {
         using var scope = provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync();
+    }
+
+    // Reads the committed file rather than a copy, so dropping the Seed keys fails this test.
+    private static string AppSettingsDevelopmentPath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ANDtr.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        return Path.Combine(directory.FullName, "src", "ANDtr.Web", "appsettings.Development.json");
     }
 }
