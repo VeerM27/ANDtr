@@ -169,6 +169,8 @@ signed-in role's links.
   goes in there.
 - Give migrations descriptive names — `AddFindingComments`, not `Update1`.
 - Never commit the client dataset or any `*.db` file.
+- Give each class a short comment saying what it's for, and put a brief comment above each
+  section of a method. No commented-out code.
 
 ## Branch workflow
 
