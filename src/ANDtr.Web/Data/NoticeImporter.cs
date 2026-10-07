@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ANDtr.Web.Data;
 
+// Reads the FDA dataset spreadsheet into the Notices table. Runs once, on an empty table.
 public sealed partial class NoticeImporter(
     ApplicationDbContext db,
     IConfiguration configuration,
@@ -14,9 +15,8 @@ public sealed partial class NoticeImporter(
 {
     private const string DefaultRelativePath = "../../data/private/FDAdataset.xlsx";
 
-    // Columns are found by header name, not by position, because the dataset's unnamed first column
-    // is a merge leftover the module leader is removing. Names are normalised before matching, so
-    // "PRODUCT CODE", "Product Code" and "product_code" all resolve to the same column.
+    // Columns are found by header name, not position, because the dataset's unnamed first column is
+    // being removed. Headers are normalised first, so "PRODUCT CODE" and "product_code" both match.
     private const string ProductCode = "PRODUCT_CODE";
     private const string ProductCodeName = "PRODUCT_CODE_NAME";
     private const string RegulationNumber = "REGULATION_NUMBER";
@@ -44,11 +44,13 @@ public sealed partial class NoticeImporter(
 
     public async Task ImportAsync()
     {
+        // nothing to do if the notices are already in, so a restart doesn't import twice
         if (await db.Notices.AnyAsync())
         {
             return;
         }
 
+        // everyone keeps their own copy of the dataset, so the path can be overridden
         var configured = configuration["Seed:DatasetPath"];
         var path = string.IsNullOrWhiteSpace(configured)
             ? Path.Combine(environment.ContentRootPath, DefaultRelativePath)
@@ -88,6 +90,7 @@ public sealed partial class NoticeImporter(
 
         foreach (var row in sheet.RowsUsed().Where(r => r.RowNumber() > headerRow.RowNumber()))
         {
+            // the 10 junk rows have nothing but the unnamed column, so no recall number means skip
             var recallNumber = Text(row, columns, RecallNumber);
             if (recallNumber is null)
             {
@@ -95,6 +98,7 @@ public sealed partial class NoticeImporter(
                 continue;
             }
 
+            // search filters on date and sorts on class, so a row without both is no use
             var centerClassificationDate = Date(row, columns, CenterClassificationDate);
             if (centerClassificationDate is null || !int.TryParse(Text(row, columns, RecallClass), out var recallClass))
             {
@@ -125,6 +129,7 @@ public sealed partial class NoticeImporter(
         db.Notices.AddRange(notices);
         await db.SaveChangesAsync();
 
+        // class counts in the log make it easy to spot a half-imported dataset
         var byClass = notices
             .GroupBy(n => n.RecallClass)
             .OrderBy(g => g.Key)
@@ -165,6 +170,7 @@ public sealed partial class NoticeImporter(
     private static DateOnly? Date(IXLRow row, Dictionary<string, int> columns, string name) =>
         columns.TryGetValue(name, out var column) ? Date(row, column) : null;
 
+    // the dataset has line breaks and trailing spaces all over the text fields
     private static string? Text(IXLRow row, int column)
     {
         var value = row.Cell(column).GetFormattedString().Replace("_x000D_", string.Empty);
@@ -172,6 +178,7 @@ public sealed partial class NoticeImporter(
         return value.Length == 0 ? null : value;
     }
 
+    // dates arrive either as real Excel dates or as US-format text
     private static DateOnly? Date(IXLRow row, int column)
     {
         var cell = row.Cell(column);

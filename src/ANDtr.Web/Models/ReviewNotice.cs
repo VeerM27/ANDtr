@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// A notice picked out for a review. Unique per review, so it can't be added twice.
 public class ReviewNotice
 {
     public int Id { get; set; }

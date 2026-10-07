@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ANDtr.Web.Data;
 
+// The app's database. Identity tables come from IdentityDbContext, our own entities are below.
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
@@ -25,6 +26,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(builder);
 
+        // a customer belongs to one organisation, and deleting the organisation must not take its users with it
         builder.Entity<ApplicationUser>(entity =>
         {
             entity.Property(u => u.IsActive).HasDefaultValue(true);
@@ -51,10 +53,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(n => n.FirmName).IsRequired();
             entity.Property(n => n.ManufacturerRecallReason).IsRequired();
 
+            // a recall can appear under two product codes, so the key is both
             entity.HasIndex(n => n.RecallNumber);
             entity.HasIndex(n => new { n.RecallNumber, n.ProductCode }).IsUnique();
         });
 
+        // the owning employee and the customer organisation are both kept, even if a review goes
         builder.Entity<RiskReview>(entity =>
         {
             entity.Property(r => r.Name).IsRequired();
@@ -73,6 +77,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         builder.Entity<ReviewNotice>(entity =>
         {
+            // can't add the same notice to a review twice
             entity.HasIndex(rn => new { rn.RiskReviewId, rn.NoticeId }).IsUnique();
 
             entity.HasOne(rn => rn.RiskReview)
@@ -80,6 +85,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey(rn => rn.RiskReviewId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // notices are dataset rows, deleting a review must never touch them
             entity.HasOne(rn => rn.Notice)
                 .WithMany(n => n.ReviewNotices)
                 .HasForeignKey(rn => rn.NoticeId)
@@ -91,8 +97,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(c => c.AuthorId).IsRequired();
             entity.Property(c => c.Body).IsRequired();
 
+            // comments are always listed per review, so index that
             entity.HasIndex(c => c.RiskReviewId);
 
+            // delete a review or one of its notices and the comments go too
             entity.HasOne(c => c.RiskReview)
                 .WithMany(r => r.Comments)
                 .HasForeignKey(c => c.RiskReviewId)
@@ -119,6 +127,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey(n => n.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // no point keeping a notification about a review that's gone
             entity.HasOne(n => n.RiskReview)
                 .WithMany(r => r.Notifications)
                 .HasForeignKey(n => n.RiskReviewId)
@@ -135,6 +144,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // the log outlives the review, so the id is just nulled out
             entity.HasOne(a => a.RiskReview)
                 .WithMany(r => r.ActivityLogs)
                 .HasForeignKey(a => a.RiskReviewId)

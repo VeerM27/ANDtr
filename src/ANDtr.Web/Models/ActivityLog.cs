@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// Audit trail of what people did. Kept even after the review it mentions is deleted.
 public class ActivityLog
 {
     public int Id { get; set; }

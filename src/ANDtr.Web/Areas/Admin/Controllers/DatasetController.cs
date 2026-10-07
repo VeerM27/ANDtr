@@ -6,6 +6,7 @@ namespace ANDtr.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
+// Importing and refreshing the notice dataset.
 public class DatasetController : Controller
 {
     public IActionResult Index()

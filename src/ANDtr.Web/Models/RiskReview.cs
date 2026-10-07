@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// An employee's set of findings. OrganisationId and SharedAt stay null until it's shared.
 public class RiskReview
 {
     public int Id { get; set; }

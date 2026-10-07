@@ -6,6 +6,7 @@ namespace ANDtr.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
+// Customer organisations, and which customer users belong to them.
 public class OrganisationsController : Controller
 {
     public IActionResult Index()

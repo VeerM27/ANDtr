@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// In-app alert for a customer when a review is shared or changes.
 public class Notification
 {
     public int Id { get; set; }

@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ANDtr.Web.Data;
 
+// Sets up a usable local database: roles, one test user per role, a test organisation and the dataset.
+// Program.cs only calls this in development.
 public sealed class DevDataSeeder(
     ApplicationDbContext db,
     UserManager<ApplicationUser> userManager,
@@ -16,6 +18,7 @@ public sealed class DevDataSeeder(
 
     public async Task SeedAsync()
     {
+        // creates app.db on a fresh clone, so nobody has to run dotnet ef first
         await db.Database.MigrateAsync();
 
         foreach (var role in Roles.All)
@@ -26,6 +29,7 @@ public sealed class DevDataSeeder(
             }
         }
 
+        // the customer needs an organisation to belong to before they can be created
         var organisation = await EnsureTestOrganisationAsync();
 
         await EnsureTestUserAsync(Roles.Employee, null);
@@ -53,6 +57,7 @@ public sealed class DevDataSeeder(
         var email = configuration[$"Seed:{role}:Email"];
         var password = configuration[$"Seed:{role}:Password"];
 
+        // skip the user if their email or password is missing, never fail startup over seeding
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
             logger.LogWarning(
@@ -68,6 +73,7 @@ public sealed class DevDataSeeder(
             {
                 UserName = email,
                 Email = email,
+                // RequireConfirmedAccount is on, so without this the test logins can't sign in
                 EmailConfirmed = true,
                 OrganisationId = organisationId,
             };
@@ -79,6 +85,7 @@ public sealed class DevDataSeeder(
         }
         else if (user.OrganisationId != organisationId)
         {
+            // keep an existing user in step if the seeded organisation changed
             user.OrganisationId = organisationId;
             LogIfFailed(await userManager.UpdateAsync(user), $"assign {role} test user to its organisation");
         }
@@ -89,6 +96,7 @@ public sealed class DevDataSeeder(
         }
     }
 
+    // warn and carry on, so a seeding problem doesn't stop the app
     private bool LogIfFailed(IdentityResult result, string action)
     {
         if (!result.Succeeded)
