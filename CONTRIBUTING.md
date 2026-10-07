@@ -176,10 +176,19 @@ signed-in role's links.
 
 - One branch per piece of work: `feature/<short-name>`, `fix/<short-name>` or `chore/<short-name>`.
 - Open a pull request. At least one teammate reviews it, and CI has to pass, before it merges.
+- Pull requests are squash-merged, so everything in a PR lands on `main` as one commit. Keep each PR
+  to one person's work.
+- Don't open a PR containing someone else's commits, since squashing would credit them only as a
+  co-author.
+- Write the PR title as the commit message it is about to become: specific and clear, so `main`'s
+  history reads well on its own.
+- Delete your local branch after your PR merges with `git branch -D <name>`. A squash merge creates a
+  new commit, so `git branch -d` does not see the branch as merged and refuses to delete it.
 - Keep commits small and focused, and write your own — individual contributions are assessed from
   the git history. Prefix messages with `feat:`, `fix:`, `chore:`, `docs:`, `test:` or `ci:`.
 - Pull `main` and rebase or merge before opening a pull request, so conflicts stay small. Migrations
   conflict easily — tell the team before you add one.
+- Add a migration on your own feature branch, one per branch, and merge it before the next one goes in.
 
 ## Commands
 
