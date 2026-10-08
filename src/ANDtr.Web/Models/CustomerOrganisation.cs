@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// A customer company. Reviews are shared with the organisation, not with one person.
 public class CustomerOrganisation
 {
     public int Id { get; set; }

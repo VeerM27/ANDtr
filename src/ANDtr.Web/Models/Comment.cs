@@ -1,5 +1,7 @@
 namespace ANDtr.Web.Models;
 
+// A comment from an employee or a customer. No ReviewNoticeId means it's about the whole review.
+// IsInternal keeps it hidden from the customer.
 public class Comment
 {
     public int Id { get; set; }

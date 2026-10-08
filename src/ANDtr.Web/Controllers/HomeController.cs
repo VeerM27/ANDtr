@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ANDtr.Web.Controllers;
 
+// Landing page. Signed-in users get sent to their own area instead of seeing anything here.
 public class HomeController : Controller
 {
     public IActionResult Index()
     {
+        // each role lands on its own page, so nobody has to find their way from a generic home page
         if (User.IsInRole(Roles.Employee))
         {
             return RedirectToAction("Index", "Search");
@@ -24,6 +26,7 @@ public class HomeController : Controller
             return RedirectToAction("Index", "Users", new { area = "Admin" });
         }
 
+        // signed out, or no role yet: show the plain page with the login link
         return View();
     }
 

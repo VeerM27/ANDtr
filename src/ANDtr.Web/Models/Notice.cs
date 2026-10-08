@@ -1,5 +1,6 @@
 namespace ANDtr.Web.Models;
 
+// One safety or recall notice, mirroring the dataset columns and nothing else.
 public class Notice
 {
     public int Id { get; set; }

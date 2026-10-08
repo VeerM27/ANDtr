@@ -6,6 +6,7 @@ namespace ANDtr.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
+// Read-only view of who shared, viewed or commented on a review.
 public class ActivityLogController : Controller
 {
     public IActionResult Index()
