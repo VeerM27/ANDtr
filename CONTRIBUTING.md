@@ -144,6 +144,73 @@ After signing in, each role lands on its own page — `HomeController.Index` red
 Search, `Customer` to Shared reviews and `Admin` to Admin users. The shared layout shows only the
 signed-in role's links.
 
+## Working in your area
+
+Your area is one controller plus one views folder, owned by whoever is named for it in the table
+above. Work inside your own.
+
+| Area | Controller | Views |
+|---|---|---|
+| Search | `Controllers/SearchController.cs` | `Views/Search/` |
+| Reviews | `Controllers/ReviewsController.cs` | `Views/Reviews/` |
+| Shared reviews | `Controllers/SharedReviewsController.cs` | `Views/SharedReviews/` |
+| Notifications | `Controllers/NotificationsController.cs` | `Views/Notifications/` |
+| Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Areas/Admin/Views/Users/` |
+| Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Areas/Admin/Views/Organisations/` |
+| Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Areas/Admin/Views/Dataset/` |
+| Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Areas/Admin/Views/ActivityLog/` |
+
+### Areas connect through the database
+
+Areas do not call each other's code. One page writes data, another page reads it, and both go
+through the entities in [Domain model](#domain-model).
+
+For example, sharing a review sets `RiskReview.OrganisationId` and `SharedAt`. Shared reviews then
+lists the reviews whose `OrganisationId` matches the signed-in customer's
+`ApplicationUser.OrganisationId`. Two areas, two owners, no shared code between them — just the
+`RiskReview` row.
+
+Build it that way even when calling the other controller looks quicker. It keeps the two areas
+independent, so your work doesn't break when the other owner changes their page.
+
+### Cross-area links
+
+A link between areas is anything in your views or actions that points at someone else's action —
+for example an "Add to review" button on Search that posts to a Reviews action.
+
+Agree it with the other area's owner first, then add a row here. The point of the table is that the
+owner of the receiving action knows it exists, so they don't rename it or change what it takes
+without telling you.
+
+| From area | To area | Action (controller and action) | What it receives | Agreed by |
+|---|---|---|---|---|
+| | | | | |
+
+### Shared files
+
+These are touched by everyone, so they're where our conflicts will come from. Keep your changes to
+them as small as you can, and list the ones you changed in your pull request so the reviewer looks
+at them properly.
+
+- `Views/Shared/_Layout.cshtml` — navigation
+- `Program.cs` — DI registrations and middleware
+- `Data/ApplicationDbContext.cs`
+- `Data/Migrations/`
+- `Data/DevDataSeeder.cs`
+- `tests/ANDtr.Tests/WebAppFactory.cs` and `tests/ANDtr.Tests/AuthorizationTests.cs` — every new
+  controller needs a route adding here, see [Testing](#testing)
+
+### When you need data an area hasn't built yet
+
+Your page may need rows that only someone else's unbuilt feature would create. Don't build their
+feature to get at them. Either add the rows to `DevDataSeeder`, or put them straight into
+`src/ANDtr.Web/app.db` with the SQLite Viewer extension. `DevDataSeeder` is a shared file, so keep
+seeder additions small and mention them in your pull request.
+
+### The one rule
+
+Never change files in another person's area without their agreement.
+
 ## Testing
 
 - Tests live in `tests/ANDtr.Tests` and use xUnit. Name them `Method_Scenario_ExpectedResult`.
@@ -169,6 +236,8 @@ signed-in role's links.
   goes in there.
 - Give migrations descriptive names — `AddFindingComments`, not `Update1`.
 - Never commit the client dataset or any `*.db` file.
+- Give each class a short comment saying what it's for, and put a brief comment above each
+  section of a method. No commented-out code.
 
 ## Branch workflow
 
