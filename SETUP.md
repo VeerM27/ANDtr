@@ -38,25 +38,21 @@ dotnet test
 
 All three should finish with 0 errors, and all tests should pass.
 
-## 5. Add the dataset
-
-Put the client dataset in `data/private/` at the repo root. Git ignores this folder, so never move the dataset anywhere else in the repo.
-
-The app expects `data/private/FDAdataset.xlsx`. If yours sits elsewhere, point at it instead:
-
-```bash
-dotnet user-secrets --project src/ANDtr.Web set "Seed:DatasetPath" "/absolute/path/to/FDAdataset.xlsx"
-```
-
-On the first run in Development the notices are imported from it into the empty `Notices` table — 616 rows. Later runs skip the import because the table is no longer empty. If the file is missing the console says so and the app still starts, just with no notices.
-
-## 6. Run
+## 5. Run
 
 ```bash
 dotnet run --project src/ANDtr.Web
 ```
 
 Open <http://localhost:5156>. On first run the app creates `app.db`, the three roles, the three shared logins, one test customer organisation, and imports the dataset.
+
+The dataset is in the repo at `data/FDAdataset.xlsx`, so there is nothing to copy. 616 notices go in on
+the first run in Development, and later runs skip the import because the `Notices` table is no longer
+empty. If you want to import a different copy of the file, point at it:
+
+```bash
+dotnet user-secrets --project src/ANDtr.Web set "Seed:DatasetPath" "/absolute/path/to/FDAdataset.xlsx"
+```
 
 ### Shared logins
 
@@ -92,7 +88,7 @@ On the default HTTP profile the console logs `Failed to determine the https port
 once. That's expected and harmless: there's no HTTPS port to redirect to, so requests are served
 over HTTP and logging in works normally.
 
-## 7. Switching to the shared logins
+## 6. Switching to the shared logins
 
 Only if you set your own seed passwords in user-secrets before we moved to the shared ones. The
 seeder only creates users that don't exist yet, so your old password would otherwise stick:
@@ -104,9 +100,10 @@ dotnet run --project src/ANDtr.Web
 ```
 
 Deleting `app.db` also means the dataset is imported again, which takes a few seconds. If you had
-`Seed:DatasetPath` set, `clear` removes it too, so set it again after.
+`Seed:DatasetPath` set, `clear` removes it, so the import falls back to the committed
+`data/FDAdataset.xlsx`.
 
-## 8. Workflow
+## 7. Workflow
 
 Never push to `main`. For each piece of work:
 
