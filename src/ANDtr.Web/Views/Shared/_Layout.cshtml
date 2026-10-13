@@ -1,4 +1,15 @@
 @using ANDtr.Web.Data
+@{
+    // the link for the page you are on gets the filled-in pill
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+
+    string NavPill(string controller, string area = "") =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase)
+            ? "nav-link nav-pill active"
+            : "nav-link nav-pill";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,8 +22,8 @@
     <link rel="stylesheet" href="~/ANDtr.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <header class="site-header">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light mb-4">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ANDtr</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
@@ -24,34 +35,34 @@
                         @if (User.IsInRole(Roles.Employee))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Search" asp-action="Index">Search</a>
+                                <a class="@NavPill("Search")" asp-area="" asp-controller="Search" asp-action="Index">Search</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Reviews" asp-action="Index">Reviews</a>
+                                <a class="@NavPill("Reviews")" asp-area="" asp-controller="Reviews" asp-action="Index">Reviews</a>
                             </li>
                         }
                         @if (User.IsInRole(Roles.Customer))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="SharedReviews" asp-action="Index">Shared reviews</a>
+                                <a class="@NavPill("SharedReviews")" asp-area="" asp-controller="SharedReviews" asp-action="Index">Shared reviews</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Notifications" asp-action="Index">Notifications</a>
+                                <a class="@NavPill("Notifications")" asp-area="" asp-controller="Notifications" asp-action="Index">Notifications</a>
                             </li>
                         }
                         @if (User.IsInRole(Roles.Admin))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+                                <a class="@NavPill("Users", "Admin")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Organisations" asp-action="Index">Organisations</a>
+                                <a class="@NavPill("Organisations", "Admin")" asp-area="Admin" asp-controller="Organisations" asp-action="Index">Organisations</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dataset" asp-action="Index">Dataset</a>
+                                <a class="@NavPill("Dataset", "Admin")" asp-area="Admin" asp-controller="Dataset" asp-action="Index">Dataset</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="ActivityLog" asp-action="Index">Activity log</a>
+                                <a class="@NavPill("ActivityLog", "Admin")" asp-area="Admin" asp-controller="ActivityLog" asp-action="Index">Activity log</a>
                             </li>
                         }
                     </ul>

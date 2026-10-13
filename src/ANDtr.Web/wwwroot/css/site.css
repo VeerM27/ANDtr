@@ -1,5 +1,63 @@
+/* Site styles for ANDtr. Colours and fonts are the ones on the team's palette board.
+   Classes anyone can use on their own pages, on top of Bootstrap:
+     buttons   .btn .btn-pill + .btn-pill-primary / .btn-pill-secondary / .btn-pill-neutral
+     panels    .card-soft
+     chips     .badge-soft + .badge-soft-berry / .badge-soft-orchid / .badge-soft-neutral
+     numbers   .recall-no   (recall numbers, monospaced so they line up)
+   Pick the --text / --surface style variables over the colour names where there is one. */
+
+/* Self-hosted so the fonts work offline from the submission zip. Licences sit next to the files. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* palette board */
+  --blush: #FCE7EF;
+  --petal: #F7B6CF;
+  --berry: #C04A85;
+  --orchid: #9B4BB0;
+  --lilac: #EFE6FB;
+  --ink: #22172A;
+  --mist: #5E5266;
+  --peach: #FFF1E3;
+
+  /* the component shades from the same board */
+  --petal-line: #F3C1D5;
+  --berry-ink: #9A2C63;
+  --berry-deep: #8A2459;
+  --line: #E2CFDA;
+
+  /* use these rather than the colour names, so a palette tweak stays in one place */
+  --text: var(--ink);
+  --text-muted: var(--mist);
+  --surface: #fff;
+  --page-bg: var(--blush);
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --radius: 0.75rem;
+  --radius-pill: 999px;
+  --shadow: 0 1px 2px rgba(34, 23, 42, .04), 0 8px 24px rgba(34, 23, 42, .06);
+}
+
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,15 +66,191 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  /* fades out by the top of the page content, so tables and cards sit on white */
+  background: linear-gradient(180deg, var(--page-bg) 0, #fff 420px) no-repeat;
+  background-color: #fff;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+a {
+  color: var(--berry-ink);
 }
 
+a:hover {
+  color: var(--berry-deep);
+}
+
+/* one focus ring for everything, instead of Bootstrap's blue one */
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus,
+a:focus-visible {
+  outline: none;
+  border-color: var(--berry);
+  box-shadow: 0 0 0 .2rem rgba(192, 74, 133, .35);
+}
+
+/* Top bar */
+
+.site-header .navbar {
+  /* Bootstrap's own navbar link colours, otherwise its .navbar-nav .nav-link.active rule
+     is more specific than ours and the current page comes out near black */
+  --bs-navbar-color: var(--mist);
+  --bs-navbar-hover-color: var(--berry-deep);
+  --bs-navbar-active-color: var(--berry-deep);
+  background: linear-gradient(90deg, var(--blush) 0, var(--lilac) 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.navbar-brand {
+  color: var(--berry);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.navbar-brand:hover,
+.navbar-brand:focus {
+  color: var(--berry-deep);
+}
+
+.nav-pill {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: .35rem .85rem;
+  transition: background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out;
+}
+
+.nav-pill:hover {
+  background-color: var(--blush);
+  color: var(--berry-deep);
+}
+
+/* the page you are on */
+.nav-pill.active {
+  background-color: var(--blush);
+  border-color: var(--petal-line);
+  color: var(--berry-deep);
+}
+
+/* Buttons. Shape first, then one class per kind. */
+
+.btn-pill {
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  padding: .45rem 1.15rem;
+  transition: background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out;
+}
+
+.btn-pill-primary {
+  background-color: var(--berry);
+  border: 1px solid var(--berry);
+  color: #fff;
+}
+
+.btn-pill-primary:hover,
+.btn-pill-primary:active {
+  background-color: var(--berry-deep);
+  border-color: var(--berry-deep);
+  color: #fff;
+}
+
+.btn-pill-secondary {
+  background-color: var(--surface);
+  border: 1px solid var(--berry);
+  color: var(--berry-ink);
+}
+
+.btn-pill-secondary:hover,
+.btn-pill-secondary:active {
+  background-color: var(--blush);
+  color: var(--berry-deep);
+}
+
+.btn-pill-neutral {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.btn-pill-neutral:hover,
+.btn-pill-neutral:active {
+  background-color: var(--lilac);
+  color: var(--text);
+}
+
+.btn-pill:disabled,
+.btn-pill.disabled {
+  opacity: .55;
+}
+
+/* Bootstrap's own primary, so a plain .btn-primary on someone's page isn't the template's blue */
+.btn-primary {
+  --bs-btn-bg: var(--berry);
+  --bs-btn-border-color: var(--berry);
+  --bs-btn-hover-bg: var(--berry-deep);
+  --bs-btn-hover-border-color: var(--berry-deep);
+  --bs-btn-active-bg: var(--berry-deep);
+  --bs-btn-active-border-color: var(--berry-deep);
+  --bs-btn-disabled-bg: var(--berry);
+  --bs-btn-disabled-border-color: var(--berry);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--berry);
+}
+
+/* Panels */
+
+.card-soft {
+  background-color: var(--surface);
+  border: 1px solid var(--lilac);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+/* Chips for severity and status. Always put the class number or the word in the chip as well,
+   so it doesn't rely on the colour alone. */
+
+.badge-soft {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: .8125rem;
+  font-weight: 600;
+  padding: .2rem .6rem;
+}
+
+.badge-soft-berry {
+  background-color: var(--blush);
+  border-color: var(--petal-line);
+  color: var(--berry-deep);
+}
+
+.badge-soft-orchid {
+  background-color: var(--lilac);
+  border-color: #D9C5EC;
+  color: #6E2E80;
+}
+
+.badge-soft-neutral {
+  background-color: #F6F2F4;
+  border-color: var(--line);
+  color: var(--text-muted);
+}
+
+/* Recall numbers, so 33 duplicates are easy to compare down a column */
+.recall-no {
+  font-family: var(--font-mono);
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Identity's floating labels, left from the template */
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;
@@ -24,4 +258,11 @@ html {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill,
+  .btn-pill {
+    transition: none;
+  }
 }
