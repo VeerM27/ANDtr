@@ -225,7 +225,6 @@ namespace ANDtr.Web.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("WebAddress")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

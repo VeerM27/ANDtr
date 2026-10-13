@@ -11,7 +11,8 @@ public class Notice
 
     public string RegulationNumber { get; set; } = string.Empty;
 
-    public string WebAddress { get; set; } = string.Empty;
+    // the re-uploaded dataset has no WEB_ADDRESS column, so this can be missing
+    public string? WebAddress { get; set; }
 
     public string RecallNumber { get; set; } = string.Empty;
 
