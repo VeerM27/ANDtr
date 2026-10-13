@@ -132,14 +132,14 @@ builds it out.
 
 | Feature | Controller | Role | Owner | Also works here |
 |---|---|---|---|---|
-| Search | `Controllers/SearchController.cs` | `Employee` | _TBC_ | |
-| Reviews | `Controllers/ReviewsController.cs` | `Employee` | _TBC_ | _TBC_ — comments and sharing |
-| Shared reviews | `Controllers/SharedReviewsController.cs` | `Customer` | _TBC_ — list | _TBC_ — detail view and comments |
-| Notifications | `Controllers/NotificationsController.cs` | `Customer` | _TBC_ | |
-| Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Admin` | Vrunda | Veer — deactivation |
+| Search | `Controllers/SearchController.cs` | `Employee` | Aman: E1 search and filters | Raj: E2 sorting |
+| Reviews | `Controllers/ReviewsController.cs` | `Employee` | Aman: E3 create a review and add notices | Raj: E4 comments, Josef: E5 sharing |
+| Shared reviews | `Controllers/SharedReviewsController.cs` | `Customer` | Josef: C1 the list, C2 viewing a review and the PDF | Aman: C3 customer comments |
+| Notifications | `Controllers/NotificationsController.cs` | `Customer` | Raj: C4 | |
+| Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Admin` | Vrunda | Veer: A3 deactivation |
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
-| Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer | |
-| Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Admin` | Veer | |
+| Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer: A4 import and refresh the dataset | |
+| Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Admin` | Veer: A5 activity log | |
 
 After signing in, each role lands on its own page — `HomeController.Index` redirects `Employee` to
 Search, `Customer` to Shared reviews and `Admin` to Admin users. The shared layout shows only the
