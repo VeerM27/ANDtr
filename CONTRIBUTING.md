@@ -136,6 +136,7 @@ builds it out.
 | Reviews | `Controllers/ReviewsController.cs` | `Employee` | Aman: E3 create a review and add notices | Raj: E4 comments, Josef: E5 sharing |
 | Shared reviews | `Controllers/SharedReviewsController.cs` | `Customer` | Josef: C1 the list, C2 viewing a review and the PDF | Aman: C3 customer comments |
 | Notifications | `Controllers/NotificationsController.cs` | `Customer` | Raj: C4 | |
+| Notices | `Controllers/NoticesController.cs` | any signed-in role | Veer: A4, the FDA link for a notice | |
 | Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Admin` | Vrunda | Veer: A3 deactivation |
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer: A4 import and refresh the dataset | |
@@ -156,6 +157,7 @@ above. Work inside your own.
 | Reviews | `Controllers/ReviewsController.cs` | `Views/Reviews/` |
 | Shared reviews | `Controllers/SharedReviewsController.cs` | `Views/SharedReviews/` |
 | Notifications | `Controllers/NotificationsController.cs` | `Views/Notifications/` |
+| Notices | `Controllers/NoticesController.cs` | `Views/Notices/` |
 | Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Areas/Admin/Views/Users/` |
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Areas/Admin/Views/Organisations/` |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Areas/Admin/Views/Dataset/` |
@@ -185,7 +187,7 @@ without telling you.
 
 | From area | To area | Action (controller and action) | What it receives | Agreed by |
 |---|---|---|---|---|
-| | | | | |
+| Any page showing a notice | Notices | `NoticesController.FdaPage` | a recall number in the URL, `/Notices/FdaPage/{recallNumber}` | Not agreed yet. Veer added the route, still to confirm with Josef for Shared reviews |
 
 ### Shared files
 
