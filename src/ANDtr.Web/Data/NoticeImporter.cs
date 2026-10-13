@@ -13,7 +13,7 @@ public sealed partial class NoticeImporter(
     IHostEnvironment environment,
     ILogger<NoticeImporter> logger)
 {
-    private const string DefaultRelativePath = "../../data/private/FDAdataset.xlsx";
+    private const string DefaultRelativePath = "../../data/FDAdataset.xlsx";
 
     // Columns are found by header name, not position, because the dataset's unnamed first column is
     // being removed. Headers are normalised first, so "PRODUCT CODE" and "product_code" both match.
@@ -50,7 +50,7 @@ public sealed partial class NoticeImporter(
             return;
         }
 
-        // everyone keeps their own copy of the dataset, so the path can be overridden
+        // the dataset is committed, but the path can still point at a different file
         var configured = configuration["Seed:DatasetPath"];
         var path = string.IsNullOrWhiteSpace(configured)
             ? Path.Combine(environment.ContentRootPath, DefaultRelativePath)
@@ -59,7 +59,7 @@ public sealed partial class NoticeImporter(
         if (!File.Exists(path))
         {
             logger.LogWarning(
-                "Skipping dataset import: no file at {Path}. Put the dataset in data/private/ or set Seed:DatasetPath (see SETUP.md).",
+                "Skipping dataset import: no file at {Path}. It should be at data/FDAdataset.xlsx, or set Seed:DatasetPath (see SETUP.md).",
                 Path.GetFullPath(path));
             return;
         }

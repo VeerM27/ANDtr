@@ -493,6 +493,5 @@ $RECYCLE.BIN/
 # Personal config overrides (secrets belong in dotnet user-secrets)
 appsettings.*.Local.json
 
-# Client dataset (confidential; repo is public)
-/data/private/
+# The client dataset lives in data/ and is committed on purpose, see SETUP.md.
 

@@ -35,7 +35,7 @@ src/ANDtr.Web/          MVC app (Controllers/, Views/, Models/, Data/, Areas/)
   Areas/Admin/          Admin MVC area
 tests/ANDtr.Tests/      xUnit tests
 .config/dotnet-tools.json   local tools (dotnet-ef)
-data/private/           client dataset - git-ignored, never commit
+data/FDAdataset.xlsx    client dataset, committed so a fresh clone imports it
 ```
 
 ## Roles and permissions
@@ -83,7 +83,8 @@ committed on purpose so the whole team and the markers share one set of logins w
 
 These are demo credentials for local development only. Configuration order is unchanged, so
 `dotnet user-secrets` still overrides them if you set your own — but the app has to work with no
-user-secrets at all. `Seed:DatasetPath` stays a user-secret, since that path is per-machine.
+user-secrets at all. `Seed:DatasetPath` is an optional override, for importing a different copy of
+the dataset instead of the committed one.
 
 If a seed key is missing, or Identity rejects the password (minimum 6 characters, with an uppercase
 letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and skips that user.
@@ -235,7 +236,7 @@ Never change files in another person's area without their agreement.
   local-development credentials that teammates and the markers need from a fresh clone. Nothing else
   goes in there.
 - Give migrations descriptive names — `AddFindingComments`, not `Update1`.
-- Never commit the client dataset or any `*.db` file.
+- Never commit a `*.db` file.
 - Give each class a short comment saying what it's for, and put a brief comment above each
   section of a method. No commented-out code.
 
