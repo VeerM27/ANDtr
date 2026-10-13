@@ -1,0 +1,38 @@
+# Who gets asked to review what. Paths come from the Area ownership table in CONTRIBUTING.md.
+# GitHub requests a review from the owner of any path a pull request touches.
+#
+# Some areas have a second person working in them (Raj on review comments, Josef on sharing,
+# Aman on customer comments, me on user deactivation). Only the area owner is listed here, so
+# one pull request doesn't ask three people at once. Agree cross-area work with them directly.
+#
+# Last match wins, so the shared files at the bottom come back to me.
+
+# Employee areas
+/src/ANDtr.Web/Controllers/SearchController.cs              @aman-zamir
+/src/ANDtr.Web/Views/Search/                                @aman-zamir
+/src/ANDtr.Web/Controllers/ReviewsController.cs             @aman-zamir
+/src/ANDtr.Web/Views/Reviews/                               @aman-zamir
+
+# Customer areas
+/src/ANDtr.Web/Controllers/SharedReviewsController.cs       @loltaco333
+/src/ANDtr.Web/Views/SharedReviews/                         @loltaco333
+/src/ANDtr.Web/Controllers/NotificationsController.cs       @rajamuhammadabdullah21-eng
+/src/ANDtr.Web/Views/Notifications/                         @rajamuhammadabdullah21-eng
+
+# Admin areas
+/src/ANDtr.Web/Areas/Admin/Controllers/UsersController.cs           @Vrundaaj
+/src/ANDtr.Web/Areas/Admin/Views/Users/                             @Vrundaaj
+/src/ANDtr.Web/Areas/Admin/Controllers/OrganisationsController.cs   @Vrundaaj
+/src/ANDtr.Web/Areas/Admin/Views/Organisations/                     @Vrundaaj
+/src/ANDtr.Web/Areas/Admin/Controllers/DatasetController.cs         @VeerM27
+/src/ANDtr.Web/Areas/Admin/Views/Dataset/                           @VeerM27
+/src/ANDtr.Web/Areas/Admin/Controllers/ActivityLogController.cs     @VeerM27
+/src/ANDtr.Web/Areas/Admin/Views/ActivityLog/                       @VeerM27
+
+# Shared files, from the Shared files list in CONTRIBUTING.md
+/src/ANDtr.Web/Views/Shared/                                @VeerM27
+/src/ANDtr.Web/Program.cs                                   @VeerM27
+/src/ANDtr.Web/Data/                                        @VeerM27
+/tests/ANDtr.Tests/WebAppFactory.cs                         @VeerM27
+/tests/ANDtr.Tests/AuthorizationTests.cs                    @VeerM27
+/.github/                                                   @VeerM27
