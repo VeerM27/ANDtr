@@ -1,0 +1,46 @@
+@using ANDtr.Web.Controllers
+@model ANDtr.Web.Models.Notice
+@{
+    ViewData["Title"] = "FDA recall page";
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <h1 class="h3">FDA recall page</h1>
+
+        <div class="card-soft mt-3">
+            <p>
+                The direct FDA link isn't included in the current dataset, so there's nothing to open
+                for this notice. You can search the FDA recall database by its recall number instead.
+            </p>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Recall number</dt>
+                <dd class="col-sm-9"><span class="recall-no">@Model.RecallNumber</span></dd>
+
+                <dt class="col-sm-3">Firm</dt>
+                <dd class="col-sm-9">@Model.FirmName</dd>
+
+                <dt class="col-sm-3">Trade name</dt>
+                <dd class="col-sm-9">
+                    @if (string.IsNullOrWhiteSpace(Model.TradeName))
+                    {
+                        <span class="badge-soft badge-soft-neutral">Not given</span>
+                    }
+                    else
+                    {
+                        @Model.TradeName
+                    }
+                </dd>
+            </dl>
+        </div>
+
+        <div class="mt-3 d-flex flex-wrap gap-2">
+            <a class="btn btn-pill btn-pill-primary" href="@NoticesController.FdaRecallDatabase"
+               target="_blank" rel="noopener noreferrer">
+                Open the FDA recall database
+            </a>
+            <a class="btn btn-pill btn-pill-neutral" asp-area="" asp-controller="Home" asp-action="Index">Back to my pages</a>
+        </div>
+    </div>
+</div>

@@ -13,6 +13,10 @@
 /src/ANDtr.Web/Controllers/ReviewsController.cs             @aman-zamir
 /src/ANDtr.Web/Views/Reviews/                               @aman-zamir
 
+# The FDA link route, open to every signed-in role
+/src/ANDtr.Web/Controllers/NoticesController.cs             @VeerM27
+/src/ANDtr.Web/Views/Notices/                               @VeerM27
+
 # Customer areas
 /src/ANDtr.Web/Controllers/SharedReviewsController.cs       @loltaco333
 /src/ANDtr.Web/Views/SharedReviews/                         @loltaco333
