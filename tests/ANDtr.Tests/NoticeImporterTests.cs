@@ -130,6 +130,22 @@ public sealed class NoticeImporterTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportAsync_WithoutWebAddressColumn_LeavesTheWebAddressNull()
+    {
+        // the re-uploaded dataset dropped this column, so null has to survive the import
+        var order = Enumerable.Range(0, Headers.Length)
+            .Where(i => Headers[i] != "WEB_ADDRESS")
+            .ToArray();
+        var path = WriteWorkbook("no-web-address.xlsx", leadingUnnamedColumn: false, order: order);
+
+        var notices = await ImportAsync(path);
+
+        Assert.Equal(3, notices.Count);
+        Assert.All(notices, notice => Assert.Null(notice.WebAddress));
+        Assert.Equal("Z-1234-2025", notices[0].RecallNumber);
+    }
+
+    [Fact]
     public async Task ImportAsync_WithMissingRequiredHeader_SkipsImportAndDoesNotThrow()
     {
         var path = WriteWorkbook(

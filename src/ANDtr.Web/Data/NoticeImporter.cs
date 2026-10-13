@@ -36,6 +36,14 @@ public sealed partial class NoticeImporter(
     private static readonly string[] RequiredColumns =
         [ProductCode, RecallNumber, RecallClass, CenterClassificationDate];
 
+    // The rest import fine without their column, but a dropped one is worth saying out loud. The
+    // re-uploaded dataset lost WEB_ADDRESS and nothing in the log said so.
+    private static readonly string[] OptionalColumns =
+    [
+        ProductCodeName, RegulationNumber, WebAddress, ProductDescription, TradeName,
+        PostedInternetDate, TerminationDate, FeiNumber, FirmName, ManufacturerRecallReason,
+    ];
+
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRuns();
 
@@ -84,6 +92,15 @@ public sealed partial class NoticeImporter(
             return;
         }
 
+        // name anything optional the file doesn't have, so a dropped column isn't silent
+        var missingOptional = OptionalColumns.Where(name => !columns.ContainsKey(name)).ToArray();
+        if (missingOptional.Length > 0)
+        {
+            logger.LogWarning(
+                "Dataset {Path} has no {Missing} column, so that field will be empty on every notice.",
+                Path.GetFullPath(path), string.Join(", ", missingOptional));
+        }
+
         var notices = new List<Notice>();
         var skippedWithoutRecallNumber = 0;
         var skippedUnparsable = 0;
@@ -112,7 +129,7 @@ public sealed partial class NoticeImporter(
                 ProductCode = Text(row, columns, ProductCode) ?? string.Empty,
                 ProductCodeName = Text(row, columns, ProductCodeName) ?? string.Empty,
                 RegulationNumber = Text(row, columns, RegulationNumber) ?? string.Empty,
-                WebAddress = Text(row, columns, WebAddress) ?? string.Empty,
+                WebAddress = Text(row, columns, WebAddress),
                 RecallNumber = recallNumber,
                 ProductDescription = Text(row, columns, ProductDescription) ?? string.Empty,
                 TradeName = Text(row, columns, TradeName),

@@ -47,7 +47,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(n => n.ProductCode).IsRequired();
             entity.Property(n => n.ProductCodeName).IsRequired();
             entity.Property(n => n.RegulationNumber).IsRequired();
-            entity.Property(n => n.WebAddress).IsRequired();
             entity.Property(n => n.RecallNumber).IsRequired();
             entity.Property(n => n.ProductDescription).IsRequired();
             entity.Property(n => n.FirmName).IsRequired();

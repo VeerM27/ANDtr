@@ -101,7 +101,7 @@ relationships, required fields and indexes are configured in `ApplicationDbConte
 |---|---|
 | `ApplicationUser : IdentityUser` | `OrganisationId` (nullable), `IsActive` (defaults to `true`) |
 | `CustomerOrganisation` | `Id`, `Name` |
-| `Notice` | `Id`, `ProductCode`, `ProductCodeName`, `RegulationNumber`, `WebAddress`, `RecallNumber`, `ProductDescription`, `TradeName?`, `RecallClass`, `CenterClassificationDate`, `PostedInternetDate?`, `TerminationDate?`, `FeiNumber?`, `FirmName`, `ManufacturerRecallReason` |
+| `Notice` | `Id`, `ProductCode`, `ProductCodeName`, `RegulationNumber`, `WebAddress?`, `RecallNumber`, `ProductDescription`, `TradeName?`, `RecallClass`, `CenterClassificationDate`, `PostedInternetDate?`, `TerminationDate?`, `FeiNumber?`, `FirmName`, `ManufacturerRecallReason` |
 | `RiskReview` | `Id`, `Name`, `OwnerId` (employee), `OrganisationId?` (null until shared), `CreatedAt`, `SharedAt?` |
 | `ReviewNotice` | `Id`, `RiskReviewId`, `NoticeId`, `AddedAt` |
 | `Comment` | `Id`, `RiskReviewId`, `ReviewNoticeId?`, `AuthorId`, `Body`, `IsInternal`, `CreatedAt` |
