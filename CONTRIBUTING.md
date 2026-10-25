@@ -187,7 +187,7 @@ without telling you.
 
 | From area | To area | Action (controller and action) | What it receives | Agreed by |
 |---|---|---|---|---|
-| Any page showing a notice | Notices | `NoticesController.FdaPage` | a recall number in the URL, `/Notices/FdaPage/{recallNumber}` | Not agreed yet. Veer added the route, still to confirm with Josef for Shared reviews |
+| Any page showing a notice | Notices | `NoticesController.FdaPage` | a recall number in the URL, `/Notices/FdaPage/{recallNumber}` | Josef, for Shared reviews (OK'd on PR #28) |
 
 ### Shared files
 
