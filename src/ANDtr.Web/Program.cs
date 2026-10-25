@@ -16,6 +16,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.R
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddScoped<NoticeImporter>();
+builder.Services.AddScoped<NoticeRefresher>();
+builder.Services.AddSingleton<DatasetUploadStore>();
 builder.Services.AddScoped<DevDataSeeder>();
 builder.Services.AddControllersWithViews();
 
