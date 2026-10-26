@@ -23,6 +23,7 @@ builder.Services.AddScoped<NoticeImporter>();
 builder.Services.AddScoped<NoticeRefresher>();
 builder.Services.AddScoped<UserDeactivator>();
 builder.Services.AddScoped<ActivityLogger>();
+builder.Services.AddScoped<ActivityLogReader>();
 builder.Services.AddSingleton<DatasetUploadStore>();
 builder.Services.AddScoped<DevDataSeeder>();
 builder.Services.AddControllersWithViews();
