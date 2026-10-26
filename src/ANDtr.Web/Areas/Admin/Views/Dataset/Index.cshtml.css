@@ -1,0 +1,90 @@
+/* Dataset page only. Panels, buttons and chips come from site.css. */
+
+.dataset-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 62rem;
+}
+
+.dataset-page h1,
+.dataset-page h2 {
+  margin-bottom: .75rem;
+}
+
+.dataset-muted {
+  color: var(--text-muted);
+}
+
+.dataset-total {
+  margin-bottom: .5rem;
+  color: var(--text-muted);
+}
+
+.dataset-count {
+  color: var(--berry-deep);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  margin-right: .25rem;
+}
+
+.dataset-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem;
+}
+
+.dataset-upload-field {
+  flex: 1 1 20rem;
+}
+
+/* number above its label, but the dt still comes first for screen readers */
+.refresh-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+
+.refresh-counts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: .35rem;
+}
+
+.refresh-counts dt {
+  font-weight: inherit;
+}
+
+.refresh-counts dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dataset-warnings {
+  margin-bottom: 1rem;
+  padding-left: 1.25rem;
+}
+
+/* the wireframe's error tints, kept to this page */
+.dataset-error {
+  background-color: #FDECEE;
+  border-color: #F2B8C0;
+}
+
+.dataset-error h2 {
+  color: #8B1E2D;
+}
+
+@media (max-width: 575.98px) {
+  .refresh-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

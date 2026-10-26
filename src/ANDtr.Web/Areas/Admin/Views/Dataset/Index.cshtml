@@ -1,5 +1,108 @@
+@using System.Globalization
+@using ANDtr.Web.Data
+@model ANDtr.Web.Areas.Admin.Models.DatasetPageModel
 @{
     ViewData["Title"] = "Dataset";
+    var status = Model.Status;
 }
 
-<h1>Dataset</h1>
+@* the four counts, shown for a checked file and again after it's applied *@
+@{
+    void Counts(RefreshResult result)
+    {
+        <dl class="refresh-counts">
+            <div>
+                <dt><span class="badge-soft badge-soft-berry">New notices</span></dt>
+                <dd>@result.Added</dd>
+            </div>
+            <div>
+                <dt><span class="badge-soft badge-soft-orchid">Updated</span></dt>
+                <dd>@result.Updated</dd>
+            </div>
+            <div>
+                <dt><span class="badge-soft badge-soft-neutral">No change</span></dt>
+                <dd>@result.Unchanged</dd>
+            </div>
+            <div>
+                <dt><span class="badge-soft badge-soft-neutral">Not in new file</span></dt>
+                <dd>@result.NotInFile</dd>
+            </div>
+        </dl>
+    }
+}
+
+<div class="dataset-page">
+    <h1 class="h3">Dataset</h1>
+
+    <section class="card-soft dataset-summary" aria-label="Current dataset">
+        <p class="dataset-total"><span class="dataset-count">@status.NoticeCount</span> notices in the database</p>
+        @if (status.LastRefreshedAt is { } refreshedAt)
+        {
+            <p class="mb-1">
+                Last refreshed @refreshedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.GetCultureInfo("en-GB"))
+                by @status.LastRefreshedBy
+            </p>
+            <p class="dataset-muted mb-0">@status.LastRefreshSummary</p>
+        }
+        else
+        {
+            <p class="dataset-muted mb-0">Imported when the app first started, not refreshed yet.</p>
+        }
+    </section>
+
+    @if (Model.Applied is { } applied)
+    {
+        <section class="card-soft" role="status">
+            <h2 class="h5">Refresh applied</h2>
+            @{ Counts(applied); }
+            <p class="mb-0">Notices missing from the file were kept, so reviews that use them still work.</p>
+        </section>
+    }
+
+    <form class="card-soft" method="post" asp-action="Check" enctype="multipart/form-data">
+        <h2 class="h5">Refresh the dataset</h2>
+        <div class="dataset-upload">
+            <div class="dataset-upload-field">
+                <label for="file" class="form-label">New dataset file (.xlsx, up to 5 MB)</label>
+                <input id="file" name="file" type="file" accept=".xlsx" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-pill btn-pill-secondary">Check file</button>
+        </div>
+        <p class="dataset-muted mb-0 mt-2">Nothing changes until you check the file and apply it.</p>
+    </form>
+
+    @if (Model.Error is { } error)
+    {
+        <section class="card-soft dataset-error" role="alert">
+            <h2 class="h5">This file can't be used</h2>
+            <p class="mb-0">@error</p>
+        </section>
+    }
+
+    @if (Model.Preview is { } preview && Model.Token is { } token)
+    {
+        <section class="card-soft" aria-labelledby="preview-heading">
+            <h2 class="h5" id="preview-heading">Changes in @Model.FileName</h2>
+            @{ Counts(preview); }
+
+            @if (preview.Warnings.Count > 0)
+            {
+                <ul class="dataset-warnings">
+                    @foreach (var warning in preview.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            }
+
+            <p>Notices missing from the new file are kept, so reviews that use them still work. Matched on recall number and product code.</p>
+
+            <form method="post" asp-action="Apply" class="d-flex flex-wrap gap-2">
+                <input type="hidden" name="token" value="@token" />
+                <input type="hidden" name="fileName" value="@Model.FileName" />
+                <button type="submit" class="btn btn-pill btn-pill-primary">Apply refresh</button>
+                <button type="submit" class="btn btn-pill btn-pill-neutral" asp-action="Cancel">Cancel</button>
+            </form>
+        </section>
+    }
+</div>

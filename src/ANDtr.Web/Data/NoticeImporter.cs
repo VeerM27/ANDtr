@@ -73,37 +73,73 @@ public sealed partial class NoticeImporter(
         }
 
         using var workbook = new XLWorkbook(path);
-        var sheet = workbook.Worksheet(1);
+        var sheet = ReadSheet(workbook.Worksheet(1));
 
-        var headerRow = sheet.RowsUsed().FirstOrDefault();
-        if (headerRow is null)
+        if (sheet is null)
         {
             logger.LogError("Skipping dataset import: {Path} has no rows.", Path.GetFullPath(path));
             return;
         }
 
-        var columns = ResolveColumns(headerRow);
-        var missing = RequiredColumns.Where(name => !columns.ContainsKey(name)).ToArray();
-        if (missing.Length > 0)
+        if (sheet.MissingRequired.Length > 0)
         {
             logger.LogError(
                 "Skipping dataset import: {Path} is missing the required columns {Missing}. Headers found: {Found}.",
-                Path.GetFullPath(path), string.Join(", ", missing), string.Join(", ", columns.Keys));
+                Path.GetFullPath(path), string.Join(", ", sheet.MissingRequired), string.Join(", ", sheet.Columns.Keys));
             return;
         }
 
         // name anything optional the file doesn't have, so a dropped column isn't silent
-        var missingOptional = OptionalColumns.Where(name => !columns.ContainsKey(name)).ToArray();
-        if (missingOptional.Length > 0)
+        if (sheet.MissingOptional.Length > 0)
         {
             logger.LogWarning(
                 "Dataset {Path} has no {Missing} column, so that field will be empty on every notice.",
-                Path.GetFullPath(path), string.Join(", ", missingOptional));
+                Path.GetFullPath(path), string.Join(", ", sheet.MissingOptional));
         }
+
+        foreach (var rowNumber in sheet.UnparsableRows)
+        {
+            logger.LogWarning("Skipping dataset row {Row}: recall class or classification date could not be read.", rowNumber);
+        }
+
+        var notices = sheet.Notices;
+        db.Notices.AddRange(notices);
+        await db.SaveChangesAsync();
+
+        // class counts in the log make it easy to spot a half-imported dataset
+        var byClass = notices
+            .GroupBy(n => n.RecallClass)
+            .OrderBy(g => g.Key)
+            .Select(g => $"{g.Key}={g.Count()}");
+
+        logger.LogInformation(
+            "Dataset import: {Imported} notices imported, {NoRecallNumber} rows skipped (no recall number), {Unparsable} rows skipped (unreadable class or date). Classes {Classes}.",
+            notices.Count, sheet.SkippedWithoutRecallNumber, sheet.UnparsableRows.Count, string.Join(" ", byClass));
+    }
+
+    // Turns the first sheet into notices without touching the database, so the importer and the
+    // refresher read a file the same way. Null means the sheet has no rows at all.
+    internal static DatasetSheet? ReadSheet(IXLWorksheet sheet)
+    {
+        var headerRow = sheet.RowsUsed().FirstOrDefault();
+        if (headerRow is null)
+        {
+            return null;
+        }
+
+        var columns = ResolveColumns(headerRow);
+        var missingRequired = RequiredColumns.Where(name => !columns.ContainsKey(name)).ToArray();
+        var missingOptional = OptionalColumns.Where(name => !columns.ContainsKey(name)).ToArray();
 
         var notices = new List<Notice>();
         var skippedWithoutRecallNumber = 0;
-        var skippedUnparsable = 0;
+        var unparsableRows = new List<int>();
+
+        // no point reading rows if a required column isn't there
+        if (missingRequired.Length > 0)
+        {
+            return new DatasetSheet(columns, missingRequired, missingOptional, notices, skippedWithoutRecallNumber, unparsableRows);
+        }
 
         foreach (var row in sheet.RowsUsed().Where(r => r.RowNumber() > headerRow.RowNumber()))
         {
@@ -119,8 +155,7 @@ public sealed partial class NoticeImporter(
             var centerClassificationDate = Date(row, columns, CenterClassificationDate);
             if (centerClassificationDate is null || !int.TryParse(Text(row, columns, RecallClass), out var recallClass))
             {
-                skippedUnparsable++;
-                logger.LogWarning("Skipping dataset row {Row}: recall class or classification date could not be read.", row.RowNumber());
+                unparsableRows.Add(row.RowNumber());
                 continue;
             }
 
@@ -143,18 +178,7 @@ public sealed partial class NoticeImporter(
             });
         }
 
-        db.Notices.AddRange(notices);
-        await db.SaveChangesAsync();
-
-        // class counts in the log make it easy to spot a half-imported dataset
-        var byClass = notices
-            .GroupBy(n => n.RecallClass)
-            .OrderBy(g => g.Key)
-            .Select(g => $"{g.Key}={g.Count()}");
-
-        logger.LogInformation(
-            "Dataset import: {Imported} notices imported, {NoRecallNumber} rows skipped (no recall number), {Unparsable} rows skipped (unreadable class or date). Classes {Classes}.",
-            notices.Count, skippedWithoutRecallNumber, skippedUnparsable, string.Join(" ", byClass));
+        return new DatasetSheet(columns, missingRequired, missingOptional, notices, skippedWithoutRecallNumber, unparsableRows);
     }
 
     internal static Dictionary<string, int> ResolveColumns(IXLRow headerRow)
@@ -215,3 +239,12 @@ public sealed partial class NoticeImporter(
             : null;
     }
 }
+
+// What ReadSheet found in a dataset file. Notices is empty when a required column is missing.
+internal sealed record DatasetSheet(
+    Dictionary<string, int> Columns,
+    string[] MissingRequired,
+    string[] MissingOptional,
+    List<Notice> Notices,
+    int SkippedWithoutRecallNumber,
+    List<int> UnparsableRows);

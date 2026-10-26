@@ -132,10 +132,10 @@ builds it out.
 
 | Feature | Controller | Role | Owner | Also works here |
 |---|---|---|---|---|
-| Search | `Controllers/SearchController.cs` | `Employee` | Aman: E1 search and filters | Raj: E2 sorting |
-| Reviews | `Controllers/ReviewsController.cs` | `Employee` | Aman: E3 create a review and add notices | Raj: E4 comments, Josef: E5 sharing |
+| Search | `Controllers/SearchController.cs` | `Employee` | Aman: E1 search and filters | Abdullah: E2 sorting |
+| Reviews | `Controllers/ReviewsController.cs` | `Employee` | Aman: E3 create a review and add notices | Abdullah: E4 comments, Josef: E5 sharing |
 | Shared reviews | `Controllers/SharedReviewsController.cs` | `Customer` | Josef: C1 the list, C2 viewing a review and the PDF | Aman: C3 customer comments |
-| Notifications | `Controllers/NotificationsController.cs` | `Customer` | Raj: C4 | |
+| Notifications | `Controllers/NotificationsController.cs` | `Customer` | Abdullah: C4 | |
 | Notices | `Controllers/NoticesController.cs` | any signed-in role | Veer: A4, the FDA link for a notice | |
 | Admin users | `Areas/Admin/Controllers/UsersController.cs` | `Admin` | Vrunda | Veer: A3 deactivation |
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
@@ -187,7 +187,7 @@ without telling you.
 
 | From area | To area | Action (controller and action) | What it receives | Agreed by |
 |---|---|---|---|---|
-| Any page showing a notice | Notices | `NoticesController.FdaPage` | a recall number in the URL, `/Notices/FdaPage/{recallNumber}` | Not agreed yet. Veer added the route, still to confirm with Josef for Shared reviews |
+| Any page showing a notice | Notices | `NoticesController.FdaPage` | a recall number in the URL, `/Notices/FdaPage/{recallNumber}` | Josef, for Shared reviews (OK'd on PR #28) |
 
 ### Shared files
 
