@@ -45,6 +45,17 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
     }
 
     [Fact]
+    public async Task Lockout_Get_ShowsDeactivatedMessage()
+    {
+        var client = await factory.CreateAnonymousClientAsync();
+
+        var response = await client.GetAsync("/Identity/Account/Lockout");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("This account has been deactivated or locked, contact an admin.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task SignedInUser_IsActiveSetFalseDirectly_IsSignedOutOnNextRequest()
     {
         // the security stamp doesn't change here, so this is the IsActive check on every request
