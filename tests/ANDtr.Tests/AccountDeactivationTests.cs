@@ -101,6 +101,70 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Search")).StatusCode);
     }
 
+    [Fact]
+    public async Task Deactivate_PostAsAdmin_DeactivatesAndRedirectsToUsers()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        var admin = await factory.CreateSignedInClientAsync(Roles.Admin);
+
+        var response = await PostAsync(admin, "/Admin/Users/Deactivate", await IdOfAsync(email));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Admin/Users", response.Headers.Location?.OriginalString);
+        Assert.False(await IsActiveAsync(email));
+    }
+
+    [Fact]
+    public async Task Deactivate_PostOwnId_RedirectsWithErrorAndStaysActive()
+    {
+        var admin = await factory.CreateSignedInClientAsync(Roles.Admin);
+
+        var response = await PostAsync(admin, "/Admin/Users/Deactivate", await IdOfAsync("admin@test.local"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(await IsActiveAsync("admin@test.local"));
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/Admin/Users")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Deactivate_PostWithoutAntiforgeryToken_Returns400()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        var admin = await factory.CreateSignedInClientAsync(Roles.Admin);
+
+        var response = await admin.PostAsync("/Admin/Users/Deactivate", new FormUrlEncodedContent(
+            [new KeyValuePair<string, string>("userId", await IdOfAsync(email))]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(await IsActiveAsync(email));
+    }
+
+    [Fact]
+    public async Task Deactivate_PostAsEmployee_IsDenied()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        var employee = await factory.CreateSignedInClientAsync(Roles.Employee);
+
+        var response = await PostAsync(employee, "/Admin/Users/Deactivate", await IdOfAsync(email), tokenFrom: "/Search");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("AccessDenied", response.Headers.Location?.OriginalString);
+        Assert.True(await IsActiveAsync(email));
+    }
+
+    [Fact]
+    public async Task Reactivate_PostAsAdmin_Reactivates()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        await SetActiveDirectlyAsync(email, false);
+        var admin = await factory.CreateSignedInClientAsync(Roles.Admin);
+
+        var response = await PostAsync(admin, "/Admin/Users/Reactivate", await IdOfAsync(email));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(await IsActiveAsync(email));
+    }
+
     // A fresh user per test, so the shared role users in WebAppFactory stay active.
     private async Task<string> NewUserAsync(string role)
     {
@@ -135,6 +199,34 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Users.Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsActive, active));
+    }
+
+    private async Task<string> IdOfAsync(string email)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+    }
+
+    private async Task<bool> IsActiveAsync(string email)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.Users.Where(u => u.Email == email).Select(u => u.IsActive).SingleAsync();
+    }
+
+    // the layout's logout form carries a token on every signed-in page, so any page will do
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, string userId, string tokenFrom = "/Admin/Users")
+    {
+        var page = await client.GetAsync(tokenFrom);
+        var token = AntiforgeryToken().Match(await page.Content.ReadAsStringAsync()).Groups[1].Value;
+        Assert.NotEmpty(token);
+
+        return await client.PostAsync(path, new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("userId", userId),
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+        ]));
     }
 
     private static async Task<HttpResponseMessage> LogInAsync(HttpClient client, string email, string password)
