@@ -71,6 +71,36 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         Assert.Contains("/Identity/Account/Login", response.Headers.Location?.OriginalString);
     }
 
+    [Fact]
+    public async Task SignedInUser_Deactivated_IsSignedOutOnNextRequest()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        var client = await factory.CreateAnonymousClientAsync();
+        await LogInAsync(client, email, Password);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Search")).StatusCode);
+
+        await ChangeThroughServiceAsync(email, (d, userId, adminId) => d.DeactivateAsync(userId, adminId));
+        var response = await client.GetAsync("/Search");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Identity/Account/Login", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Login_ReactivatedUser_Succeeds()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        await ChangeThroughServiceAsync(email, (d, userId, adminId) => d.DeactivateAsync(userId, adminId));
+        await ChangeThroughServiceAsync(email, (d, userId, adminId) => d.ReactivateAsync(userId, adminId));
+        var client = await factory.CreateAnonymousClientAsync();
+
+        var response = await LogInAsync(client, email, Password);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.DoesNotContain("Lockout", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Search")).StatusCode);
+    }
+
     // A fresh user per test, so the shared role users in WebAppFactory stay active.
     private async Task<string> NewUserAsync(string role)
     {
@@ -83,6 +113,20 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         Assert.True((await userManager.CreateAsync(user, Password)).Succeeded);
         await userManager.AddToRoleAsync(user, role);
         return email;
+    }
+
+    // the seeded admin does it, same as the Users page would
+    private async Task ChangeThroughServiceAsync(string email, Func<UserDeactivator, string, string, Task<UserStatusResult>> change)
+    {
+        using var scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        var admin = await userManager.FindByEmailAsync("admin@test.local");
+        Assert.NotNull(user);
+        Assert.NotNull(admin);
+
+        var result = await change(scope.ServiceProvider.GetRequiredService<UserDeactivator>(), user.Id, admin.Id);
+        Assert.True(result.Succeeded, result.Error);
     }
 
     // straight into the table, the way someone poking at app.db would
