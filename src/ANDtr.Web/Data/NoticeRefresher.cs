@@ -7,11 +7,8 @@ namespace ANDtr.Web.Data;
 
 // Brings the Notices table in line with a new dataset file. Notices are matched on
 // (RecallNumber, ProductCode), updated in place and never deleted, so reviews that use them keep working.
-public sealed class NoticeRefresher(ApplicationDbContext db, ILogger<NoticeRefresher> logger)
+public sealed class NoticeRefresher(ApplicationDbContext db, ActivityLogger activity, ILogger<NoticeRefresher> logger)
 {
-    // every refresh logs one ActivityLog row starting with this, and the Dataset page finds the last one by it
-    internal const string ActionPrefix = "Dataset refreshed";
-
     // A column missing from the file leaves that field alone on existing notices, so each optional
     // column needs the property it fills.
     private static readonly Dictionary<string, string> OptionalColumnProperties = new()
@@ -46,13 +43,9 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ILogger<NoticeRefre
         }
 
         // the log row goes in the same save as the notices, so it's all saved or none of it is
-        db.ActivityLogs.Add(new ActivityLog
-        {
-            UserId = userId,
-            Action = $"{ActionPrefix} from {fileName}: {result.Added} added, {result.Updated} updated, "
-                + $"{result.Unchanged} unchanged, {result.NotInFile} not in file",
-            CreatedAt = DateTime.UtcNow,
-        });
+        activity.Add(userId, ActivityAction.DatasetRefreshed, details:
+            $"From {fileName}: {result.Added} added, {result.Updated} updated, "
+            + $"{result.Unchanged} unchanged, {result.NotInFile} not in file");
 
         try
         {
@@ -80,9 +73,9 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ILogger<NoticeRefre
 
         var last = await db.ActivityLogs
             .AsNoTracking()
-            .Where(a => a.Action.StartsWith(ActionPrefix))
+            .Where(a => a.Action == ActivityAction.DatasetRefreshed)
             .OrderByDescending(a => a.CreatedAt)
-            .Select(a => new { a.CreatedAt, a.Action, a.User!.Email })
+            .Select(a => new { a.CreatedAt, a.Details, a.User!.Email })
             .FirstOrDefaultAsync();
 
         if (last is null)
@@ -92,7 +85,7 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ILogger<NoticeRefre
 
         // SQLite hands dates back without a kind, and we always store UTC
         var refreshedAt = DateTime.SpecifyKind(last.CreatedAt, DateTimeKind.Utc);
-        return new DatasetStatus(noticeCount, refreshedAt, last.Email, last.Action);
+        return new DatasetStatus(noticeCount, refreshedAt, last.Email, last.Details);
     }
 
     // Reads the file and lines it up with the database. Adds and updates are left on the change
