@@ -7,7 +7,10 @@ public class ActivityLog
 
     public string UserId { get; set; } = string.Empty;
 
-    public string Action { get; set; } = string.Empty;
+    public ActivityAction Action { get; set; }
+
+    // the bit the action alone doesn't say, like which organisation or the refresh counts
+    public string? Details { get; set; }
 
     public int? RiskReviewId { get; set; }
 

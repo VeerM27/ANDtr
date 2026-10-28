@@ -1,0 +1,103 @@
+/* Activity log page only. Panels, buttons and chips come from site.css. */
+
+.activity-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.activity-page h1 {
+  margin-bottom: 0;
+}
+
+.activity-muted {
+  color: var(--text-muted);
+}
+
+/* the filters wrap onto more rows as the window narrows */
+.activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem 1rem;
+}
+
+.activity-field {
+  flex: 1 1 9rem;
+}
+
+.activity-field-wide {
+  flex-basis: 13rem;
+}
+
+.activity-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.activity-clear {
+  color: var(--berry-ink);
+  font-weight: 600;
+  text-underline-offset: .2em;
+}
+
+.activity-clear:hover {
+  color: var(--berry-deep);
+}
+
+/* the table scrolls inside its card on a phone rather than squashing */
+.activity-table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.activity-table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.activity-table th {
+  background-color: var(--blush);
+  color: var(--berry-deep);
+  font-size: .8125rem;
+  font-weight: 700;
+  padding: .75rem 1rem;
+  text-align: left;
+}
+
+.activity-table td {
+  border-top: 1px solid var(--line);
+  padding: .75rem 1rem;
+  vertical-align: top;
+}
+
+.activity-when {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.activity-details {
+  color: var(--text-muted);
+  font-size: .875rem;
+  margin-top: .35rem;
+}
+
+.activity-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+/* same red tints as the Dataset page error, from the wireframe */
+.activity-error {
+  background-color: #FDECEE;
+  border-color: #F2B8C0;
+  color: #8B1E2D;
+}
