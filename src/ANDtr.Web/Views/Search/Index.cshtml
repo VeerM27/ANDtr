@@ -1,5 +1,74 @@
+@model ANDtr.Web.Models.SearchPageModel
 @{
-    ViewData["Title"] = "Search";
+    ViewData["Title"] = "Search notices";
 }
 
-<h1>Search</h1>
+<h1>Search notices</h1>
+
+@* search form: sent as a GET so the search can be bookmarked and the boxes keep their values *@
+<form method="get" asp-controller="Search" asp-action="Index">
+    <div>
+        <label for="Keyword">Keyword</label>
+        <input id="Keyword" name="Keyword" value="@Model.Criteria.Keyword" />
+    </div>
+    <div>
+        <label for="Product">Product</label>
+        <input id="Product" name="Product" value="@Model.Criteria.Product" />
+    </div>
+    <div>
+        <label for="Model">Model</label>
+        <input id="Model" name="Model" value="@Model.Criteria.Model" />
+    </div>
+    <div>
+        <label for="Manufacturer">Manufacturer</label>
+        <input id="Manufacturer" name="Manufacturer" value="@Model.Criteria.Manufacturer" />
+    </div>
+    <div>
+        <label for="From">From date</label>
+        <input id="From" name="From" type="date" value="@(Model.Criteria.From?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div>
+        <label for="To">To date</label>
+        <input id="To" name="To" type="date" value="@(Model.Criteria.To?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <button type="submit">Search</button>
+    <a asp-action="Index">Clear</a>
+</form>
+
+@* results *@
+<p>@Model.Results.Count notice(s) found</p>
+
+@if (Model.Results.Count == 0)
+{
+    <p>No notices match your search. Try fewer filters or a different keyword.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Recall number</th>
+                <th>Date classified</th>
+                <th>Class</th>
+                <th>Product</th>
+                <th>Manufacturer</th>
+                <th>Reason for recall</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var n in Model.Results)
+            {
+                <tr>
+                    <td>
+                        <a asp-controller="Notices" asp-action="FdaPage" asp-route-recallNumber="@n.RecallNumber" target="_blank">@n.RecallNumber</a>
+                    </td>
+                    <td>@n.CenterClassificationDate.ToString("dd/MM/yyyy")</td>
+                    <td>Class @n.RecallClass</td>
+                    <td>@n.ProductCodeName</td>
+                    <td>@n.FirmName</td>
+                    <td>@n.ManufacturerRecallReason</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
