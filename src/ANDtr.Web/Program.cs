@@ -48,6 +48,8 @@ else
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// who you are first, then what you're allowed to see
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
