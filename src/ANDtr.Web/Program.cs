@@ -14,9 +14,14 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 // Identity with roles, so [Authorize(Roles = ...)] works
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager<ActiveUserSignInManager>();
+
+// check the user on every request, so a deactivated user is out on their next click
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddScoped<NoticeImporter>();
 builder.Services.AddScoped<NoticeRefresher>();
+builder.Services.AddScoped<UserDeactivator>();
 builder.Services.AddSingleton<DatasetUploadStore>();
 builder.Services.AddScoped<DevDataSeeder>();
 builder.Services.AddControllersWithViews();
