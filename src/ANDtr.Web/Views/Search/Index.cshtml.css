@@ -1,0 +1,98 @@
+/* the search form */
+.search-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.keyword-box {
+    width: 100%;
+}
+
+.filter-box {
+    width: 30%;
+}
+
+.search-form label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.search-form input {
+    width: 100%;
+    padding: 6px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+
+.buttons {
+    width: 100%;
+}
+
+.buttons button {
+    padding: 6px 20px;
+    background: #c2417a;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-right: 12px;
+}
+
+/* the results table */
+.count {
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+th, td {
+    padding: 8px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #f5eef3;
+}
+
+/* stop the long reason text making the rows too tall */
+.reason {
+    max-width: 30rem;
+    max-height: 4.5em;
+    overflow: hidden;
+}
+
+/* colours for the recall class, class 1 is the most serious */
+.class-label {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.class-1 {
+    background: #fde2e2;
+    color: #9b1c1c;
+}
+
+.class-2 {
+    background: #fef0c7;
+    color: #8a5a00;
+}
+
+.class-3 {
+    background: #dcf5e3;
+    color: #1b6b3a;
+}

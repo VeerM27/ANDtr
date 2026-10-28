@@ -5,38 +5,47 @@
 
 <h1>Search notices</h1>
 
-@* search form: sent as a GET so the search can be bookmarked and the boxes keep their values *@
-<form method="get" asp-controller="Search" asp-action="Index">
-    <div>
+@* search form - uses GET so the search words show in the address bar *@
+<form method="get" asp-controller="Search" asp-action="Index" class="search-form">
+
+    <div class="keyword-box">
         <label for="Keyword">Keyword</label>
-        <input id="Keyword" name="Keyword" value="@Model.Criteria.Keyword" />
+        <input id="Keyword" name="Keyword" value="@Model.Criteria.Keyword" placeholder="e.g. battery" />
     </div>
-    <div>
+
+    <div class="filter-box">
         <label for="Product">Product</label>
         <input id="Product" name="Product" value="@Model.Criteria.Product" />
     </div>
-    <div>
+
+    <div class="filter-box">
         <label for="Model">Model</label>
         <input id="Model" name="Model" value="@Model.Criteria.Model" />
     </div>
-    <div>
+
+    <div class="filter-box">
         <label for="Manufacturer">Manufacturer</label>
         <input id="Manufacturer" name="Manufacturer" value="@Model.Criteria.Manufacturer" />
     </div>
-    <div>
+
+    <div class="filter-box">
         <label for="From">From date</label>
         <input id="From" name="From" type="date" value="@(Model.Criteria.From?.ToString("yyyy-MM-dd"))" />
     </div>
-    <div>
+
+    <div class="filter-box">
         <label for="To">To date</label>
         <input id="To" name="To" type="date" value="@(Model.Criteria.To?.ToString("yyyy-MM-dd"))" />
     </div>
-    <button type="submit">Search</button>
-    <a asp-action="Index">Clear</a>
+
+    <div class="buttons">
+        <button type="submit">Search</button>
+        <a asp-action="Index">Clear</a>
+    </div>
 </form>
 
-@* results *@
-<p>@Model.Results.Count notice(s) found</p>
+@* how many results we found *@
+<p class="count">@Model.Results.Count notice(s) found</p>
 
 @if (Model.Results.Count == 0)
 {
@@ -45,30 +54,28 @@
 else
 {
     <table>
-        <thead>
+        <tr>
+            <th>Recall number</th>
+            <th>Date classified</th>
+            <th>Class</th>
+            <th>Product</th>
+            <th>Manufacturer</th>
+            <th>Reason for recall</th>
+        </tr>
+
+        @* one row for each notice *@
+        @foreach (var n in Model.Results)
+        {
             <tr>
-                <th>Recall number</th>
-                <th>Date classified</th>
-                <th>Class</th>
-                <th>Product</th>
-                <th>Manufacturer</th>
-                <th>Reason for recall</th>
+                <td>
+                    <a asp-controller="Notices" asp-action="FdaPage" asp-route-recallNumber="@n.RecallNumber" target="_blank">@n.RecallNumber</a>
+                </td>
+                <td>@n.CenterClassificationDate.ToString("dd/MM/yyyy")</td>
+                <td><span class="class-label class-@n.RecallClass">Class @n.RecallClass</span></td>
+                <td>@n.ProductCodeName</td>
+                <td>@n.FirmName</td>
+                <td><div class="reason" title="@n.ManufacturerRecallReason">@n.ManufacturerRecallReason</div></td>
             </tr>
-        </thead>
-        <tbody>
-            @foreach (var n in Model.Results)
-            {
-                <tr>
-                    <td>
-                        <a asp-controller="Notices" asp-action="FdaPage" asp-route-recallNumber="@n.RecallNumber" target="_blank">@n.RecallNumber</a>
-                    </td>
-                    <td>@n.CenterClassificationDate.ToString("dd/MM/yyyy")</td>
-                    <td>Class @n.RecallClass</td>
-                    <td>@n.ProductCodeName</td>
-                    <td>@n.FirmName</td>
-                    <td>@n.ManufacturerRecallReason</td>
-                </tr>
-            }
-        </tbody>
+        }
     </table>
 }
