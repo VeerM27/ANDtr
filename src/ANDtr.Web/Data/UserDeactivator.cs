@@ -5,12 +5,12 @@ namespace ANDtr.Web.Data;
 
 // Deactivating and reactivating accounts (A3). Each change ends the user's sessions and logs one
 // ActivityLog row against the admin who did it.
-public sealed class UserDeactivator(UserManager<ApplicationUser> users, ApplicationDbContext db, ILogger<UserDeactivator> logger)
+public sealed class UserDeactivator(
+    UserManager<ApplicationUser> users,
+    ApplicationDbContext db,
+    ActivityLogger activity,
+    ILogger<UserDeactivator> logger)
 {
-    // the start of the ActivityLog Action, same style as the dataset refresh until A5 settles it
-    internal const string DeactivatedPrefix = "User deactivated";
-    internal const string ReactivatedPrefix = "User reactivated";
-
     public Task<UserStatusResult> DeactivateAsync(string userId, string adminId) =>
         SetActiveAsync(userId, adminId, active: false);
 
@@ -38,12 +38,7 @@ public sealed class UserDeactivator(UserManager<ApplicationUser> users, Applicat
         }
 
         user.IsActive = active;
-        db.ActivityLogs.Add(new ActivityLog
-        {
-            UserId = adminId,
-            Action = $"{(active ? ReactivatedPrefix : DeactivatedPrefix)}: {email}",
-            CreatedAt = DateTime.UtcNow,
-        });
+        activity.Add(adminId, active ? ActivityAction.UserReactivated : ActivityAction.UserDeactivated, details: email);
 
         // A new security stamp ends every session they have, Remember me included. The user store
         // saves through this same DbContext, so the log row goes in the same save.

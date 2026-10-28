@@ -26,6 +26,7 @@ public sealed class UserDeactivatorTests : IDisposable
         services.AddIdentityCore<ApplicationUser>()
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddScoped<ActivityLogger>();
         services.AddScoped<UserDeactivator>();
         _provider = services.BuildServiceProvider();
     }
@@ -52,7 +53,8 @@ public sealed class UserDeactivatorTests : IDisposable
 
         var log = Assert.Single(await LogsAsync());
         Assert.Equal(adminId, log.UserId);
-        Assert.Equal($"{UserDeactivator.DeactivatedPrefix}: user@test.local", log.Action);
+        Assert.Equal(ActivityAction.UserDeactivated, log.Action);
+        Assert.Equal("user@test.local", log.Details);
         Assert.Null(log.RiskReviewId);
     }
 
@@ -103,7 +105,8 @@ public sealed class UserDeactivatorTests : IDisposable
         Assert.True((await UserAsync(userId)).IsActive);
         var logs = await LogsAsync();
         Assert.Equal(2, logs.Count);
-        Assert.Equal($"{UserDeactivator.ReactivatedPrefix}: user@test.local", logs[1].Action);
+        Assert.Equal(ActivityAction.UserReactivated, logs[1].Action);
+        Assert.Equal("user@test.local", logs[1].Details);
     }
 
     // each call in its own scope, like a request would get
