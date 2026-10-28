@@ -106,7 +106,7 @@ relationships, required fields and indexes are configured in `ApplicationDbConte
 | `ReviewNotice` | `Id`, `RiskReviewId`, `NoticeId`, `AddedAt` |
 | `Comment` | `Id`, `RiskReviewId`, `ReviewNoticeId?`, `AuthorId`, `Body`, `IsInternal`, `CreatedAt` |
 | `Notification` | `Id`, `UserId`, `RiskReviewId`, `Message`, `CreatedAt`, `IsRead` |
-| `ActivityLog` | `Id`, `UserId`, `Action`, `RiskReviewId?`, `CreatedAt` |
+| `ActivityLog` | `Id`, `UserId`, `Action` (an `ActivityAction`), `RiskReviewId?`, `Details?`, `CreatedAt` |
 
 Things worth knowing before you build on it:
 
@@ -213,6 +213,37 @@ seeder additions small and mention them in your pull request.
 ### The one rule
 
 Never change files in another person's area without their agreement.
+
+## Logging activity
+
+The Admin activity log (A5) shows rows from the `ActivityLogs` table. To log something from your
+area, take `ActivityLogger` in your constructor and call it after your own save:
+
+```csharp
+await _db.SaveChangesAsync();
+await _activity.LogAsync(userId, ActivityAction.Shared, review.Id, details: organisation.Name);
+```
+
+`userId` is whoever did it. The review id and `details` are optional. Details is the short bit of
+text the log page shows under the action, and anything over 500 characters gets cut.
+
+If the log row has to go in the same save as your own changes, call `Add` instead and save once
+yourself. A3 and A4 do it that way.
+
+| Value | Story | Details |
+|---|---|---|
+| `Shared` | E5, Josef | the organisation name |
+| `Viewed` | C2, Josef: a customer opens a shared review, once per page load | |
+| `CommentedInternal`, `CommentedCustomerVisible` | E4, Abdullah: pick by `IsInternal` | |
+| `CommentedCustomerVisible` | C3, Aman: customer comments | |
+| `Reassigned` | A6, Vrunda | `to new.owner@...` |
+| `DatasetRefreshed` | A4, Veer | file name and counts |
+| `UserDeactivated`, `UserReactivated` | A3, Veer | the user's email |
+| `Other` | nobody | only for old rows from before the fixed set |
+
+Values are stored by name, so don't rename one. The rows already saved under the old name would stop
+matching. Adding a value is fine and needs no migration, but the page shows it as "Other" until it
+has a label in `ActivityLogReader`, so ask Veer to add it.
 
 ## Testing
 
