@@ -103,6 +103,34 @@ public sealed partial class PublicPagesTests(WebAppFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task Get_Login_SignedOut_HasNoMenuToggle()
+    {
+        // nothing in the menu there, so a toggle would open an empty menu on a phone
+        var client = await factory.CreateAnonymousClientAsync();
+
+        var html = await (await client.GetAsync(LoginPath)).Content.ReadAsStringAsync();
+
+        Assert.DoesNotContain("navbar-toggler", html);
+    }
+
+    [Theory]
+    [InlineData(null, "/")]
+    [InlineData(null, "/Identity/Account/Lockout")]
+    [InlineData(Roles.Employee, "/Search")]
+    [InlineData(Roles.Customer, "/SharedReviews")]
+    [InlineData(Roles.Admin, "/Admin/Users")]
+    public async Task Get_PageWithMenuItems_HasMenuToggle(string? role, string path)
+    {
+        var client = role is null
+            ? await factory.CreateAnonymousClientAsync()
+            : await factory.CreateSignedInClientAsync(role);
+
+        var html = await (await client.GetAsync(path)).Content.ReadAsStringAsync();
+
+        Assert.Contains("navbar-toggler", html);
+    }
+
+    [Fact]
     public async Task Get_AnyPage_SignedIn_NavSaysSignedInAsAndLinksToManage()
     {
         var client = await factory.CreateSignedInClientAsync(Roles.Employee);
