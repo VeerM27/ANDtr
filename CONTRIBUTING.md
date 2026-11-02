@@ -91,6 +91,9 @@ letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and
 Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`, because
 `RequireConfirmedAccount` is on.
 
+There is no Register page. Accounts are made by admins (A1). We have no email sender either, so
+Register, forgot password, resend confirmation and external login all redirect to Log in.
+
 ## Domain model
 
 The whole model ships in one migration, `InitialDomainModel`, so nobody needs to add a second

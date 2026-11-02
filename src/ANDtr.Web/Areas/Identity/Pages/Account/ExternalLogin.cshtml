@@ -1,0 +1,12 @@
+@page
+@* Replaces Identity's ExternalLogin page and sends people to Log in. No outside login providers are set up. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./Login");
+
+    public IActionResult OnPost() => RedirectToPage("./Login");
+
+    // Identity's version also had these two named handlers
+    public IActionResult OnGetCallback() => RedirectToPage("./Login");
+
+    public IActionResult OnPostConfirmation() => RedirectToPage("./Login");
+}
