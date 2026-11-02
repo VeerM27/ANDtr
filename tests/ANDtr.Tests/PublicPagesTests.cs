@@ -76,19 +76,42 @@ public sealed partial class PublicPagesTests(WebAppFactory factory) : IClassFixt
         Assert.Contains("Contact your admin.", html);
     }
 
-    [Theory]
-    [InlineData("/")]
-    [InlineData(LoginPath)]
-    public async Task Get_SignedOutPage_NavHasLogInAndNoRegister(string path)
+    [Fact]
+    public async Task Get_Root_SignedOut_NavHasLogInAndNoRegister()
     {
         var client = await factory.CreateAnonymousClientAsync();
 
-        var response = await client.GetAsync(path);
+        var response = await client.GetAsync("/");
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains($"href=\"{LoginPath}\"", html);
         Assert.DoesNotContain("/Identity/Account/Register", html);
+    }
+
+    [Fact]
+    public async Task Get_Login_NavHasNoLinkBackToItself()
+    {
+        var client = await factory.CreateAnonymousClientAsync();
+
+        var response = await client.GetAsync(LoginPath);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain($"href=\"{LoginPath}\"", html);
+        Assert.DoesNotContain("/Identity/Account/Register", html);
+    }
+
+    [Fact]
+    public async Task Get_AnyPage_SignedIn_NavSaysSignedInAsAndLinksToManage()
+    {
+        var client = await factory.CreateSignedInClientAsync(Roles.Employee);
+
+        var html = await (await client.GetAsync("/Search")).Content.ReadAsStringAsync();
+
+        Assert.Contains("Signed in as employee@test.local", html);
+        Assert.Contains("href=\"/Identity/Account/Manage\"", html);
+        Assert.DoesNotContain("Hello", html);
     }
 
     [Theory]
