@@ -110,6 +110,35 @@ public sealed partial class PublicPagesTests(WebAppFactory factory) : IClassFixt
         Assert.Equal(landingPage, home.Headers.Location?.OriginalString);
     }
 
+    [Fact]
+    public async Task Get_Root_SignedInWithNoRole_SaysAskYourAdmin()
+    {
+        var email = $"{Guid.NewGuid():N}@test.local";
+        await EnsureUserAsync(email, "Test-Passw0rd!", role: null);
+        var client = await factory.CreateAnonymousClientAsync();
+        await LogInAsync(client, email, "Test-Passw0rd!");
+
+        var response = await client.GetAsync("/");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("have a role yet", html);
+        Assert.DoesNotContain($"href=\"{LoginPath}\"", html);
+    }
+
+    [Fact]
+    public async Task Get_AccessDenied_ShowsOurMessage()
+    {
+        var client = await factory.CreateSignedInClientAsync(Roles.Customer);
+
+        var response = await client.GetAsync("/Identity/Account/AccessDenied");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Your account can’t open this page.", html);
+        Assert.DoesNotContain("text-danger", html);
+    }
+
     private async Task EnsureUserAsync(string email, string password, string? role)
     {
         await factory.CreateAnonymousClientAsync();

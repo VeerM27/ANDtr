@@ -13,10 +13,10 @@
 
         <section class="card-soft">
             <form id="account" method="post">
-                @* only there after a failed attempt, otherwise it leaves an empty gap *@
-                @if (!ViewData.ModelState.IsValid)
+                @* form-level errors like "Invalid login attempt." as plain lines, not a bulleted summary *@
+                @foreach (var error in ViewData.ModelState[string.Empty]?.Errors ?? [])
                 {
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+                    <p class="text-danger mb-3" role="alert">@error.ErrorMessage</p>
                 }
 
                 <div class="mb-3">

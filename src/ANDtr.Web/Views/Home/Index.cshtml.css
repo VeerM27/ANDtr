@@ -1,0 +1,46 @@
+/* Signed-out landing. Palette variables only, no new colours. The button keeps the shared
+   pill styles and only gets bigger here. */
+.landing {
+  align-items: center;
+  background: linear-gradient(135deg, var(--blush) 0, var(--surface) 55%, var(--lilac) 100%);
+  border: 1px solid var(--lilac);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(34rem, 70dvh);
+  padding: 3rem 1.5rem 3.5rem;
+  text-align: center;
+}
+
+.landing h1 {
+  color: var(--berry);
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  margin: 0 0 1.25rem;
+}
+
+.landing-line {
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  margin: 0 0 2rem;
+  max-width: 32ch;
+  text-wrap: balance;
+}
+
+.landing-note {
+  color: var(--text);
+  margin: 0;
+}
+
+.landing-cta {
+  padding: .7rem 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .landing h1 {
+    font-size: 5rem;
+  }
+}
