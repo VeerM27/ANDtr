@@ -1,5 +1,5 @@
 @page
-@* Replaces Identity's ResendEmailConfirmation page and sends people to Log in. Only reachable from an email we never send. *@
+@* Nothing to resend without an email sender, so this goes to Log in too. *@
 @functions {
     public IActionResult OnGet() => RedirectToPage("./Login");
 

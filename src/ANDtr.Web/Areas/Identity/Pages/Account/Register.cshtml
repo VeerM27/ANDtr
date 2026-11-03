@@ -1,5 +1,6 @@
 @page
-@* Replaces Identity's Register page and sends people to Log in. Accounts are made by admins (A1), so nobody signs themselves up. *@
+@* Redirects to Log in because accounts come from admins now (A1). Identity's own Register
+   let anyone sign up and confirm themselves, see #33. *@
 @functions {
     public IActionResult OnGet() => RedirectToPage("./Login");
 

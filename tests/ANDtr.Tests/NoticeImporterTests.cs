@@ -10,6 +10,8 @@ using Microsoft.Extensions.Hosting.Internal;
 
 namespace ANDtr.Tests;
 
+// The startup import: columns found by header name whatever the layout or order, and what happens
+// when an optional or a required column is missing.
 public sealed class NoticeImporterTests : IDisposable
 {
     // Spelled exactly as the dataset spells them: inconsistent casing and separators, which is why
@@ -32,10 +34,10 @@ public sealed class NoticeImporterTests : IDisposable
         "MANUFACTURER_RECALL_REASON",
     ];
 
-    // Values in the same order as Headers. The first row carries a line break and trailing spaces, a
-    // real date cell and a MM/dd/yyyy string date; the second shares a recall number with the first
-    // under a different product code, as 33 real recalls do; the third stores its classification date
-    // as a string and its other dates as real dates.
+    // Values in the same order as Headers.
+    // Row 1 has a line break and trailing spaces, a real date cell and a MM/dd/yyyy string date.
+    // Row 2 shares a recall number with row 1 under a different product code, as 33 real recalls do.
+    // Row 3 stores its classification date as a string and its other dates as real dates.
     private static readonly object?[][] Rows =
     [
         [
