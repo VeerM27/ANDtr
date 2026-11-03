@@ -134,7 +134,7 @@ public sealed class ActivityLogReaderTests : IDisposable
     [Fact]
     public async Task GetPageAsync_DeletedReview_RowKeptWithNoReview()
     {
-        // the log outlives the review, but it no longer knows which review it was (manual check P11)
+        // the log outlives the review, but it no longer knows which review it was. A known limit for now
         var reviewId = await SeedAsync();
         await AddLogsAsync(Log(Employee, ActivityAction.Shared, Utc(2026, 10, 20, 9), reviewId));
 

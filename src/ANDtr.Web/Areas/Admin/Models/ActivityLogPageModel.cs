@@ -14,5 +14,6 @@ public sealed class ActivityLogPageModel
 
     public string? Error { get; init; }
 
+    // picks the empty message: nothing matches the filters, or nothing has been logged at all
     public bool IsFiltered => Filter is { UserId.Length: > 0 } or { ReviewId: not null } or { From: not null } or { To: not null };
 }

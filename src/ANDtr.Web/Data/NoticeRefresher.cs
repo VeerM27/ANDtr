@@ -33,6 +33,8 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ActivityLogger acti
         return result;
     }
 
+    // The Apply step. Compares again instead of reusing the Check, since the table may have changed
+    // in between.
     public async Task<RefreshResult> RefreshAsync(Stream file, string fileName, string userId)
     {
         var result = await CompareAsync(file);
