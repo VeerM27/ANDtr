@@ -6,41 +6,44 @@
 <h1>Search notices</h1>
 
 @* search form - uses GET so the search words show in the address bar *@
-<form method="get" asp-controller="Search" asp-action="Index" class="search-form">
+<form method="get" asp-controller="Search" asp-action="Index">
+    <div class="search-form">
 
-    <div class="keyword-box">
-        <label for="Keyword">Keyword</label>
-        <input id="Keyword" name="Keyword" value="@Model.Criteria.Keyword" placeholder="e.g. battery" />
-    </div>
+        <div class="keyword-box">
+            <label for="Keyword">Keyword</label>
+            <input id="Keyword" name="Keyword" value="@Model.Criteria.Keyword" placeholder="e.g. battery" />
+        </div>
 
-    <div class="filter-box">
-        <label for="Product">Product</label>
-        <input id="Product" name="Product" value="@Model.Criteria.Product" />
-    </div>
+        <div class="filter-box">
+            <label for="Product">Product</label>
+            <input id="Product" name="Product" value="@Model.Criteria.Product" />
+        </div>
 
-    <div class="filter-box">
-        <label for="Model">Model</label>
-        <input id="Model" name="Model" value="@Model.Criteria.Model" />
-    </div>
+        <div class="filter-box">
+            <label for="Model">Model</label>
+            <input id="Model" name="Model" value="@Model.Criteria.Model" />
+        </div>
 
-    <div class="filter-box">
-        <label for="Manufacturer">Manufacturer</label>
-        <input id="Manufacturer" name="Manufacturer" value="@Model.Criteria.Manufacturer" />
-    </div>
+        <div class="filter-box">
+            <label for="Manufacturer">Manufacturer</label>
+            <input id="Manufacturer" name="Manufacturer" value="@Model.Criteria.Manufacturer" />
+        </div>
 
-    <div class="filter-box">
-        <label for="From">From date</label>
-        <input id="From" name="From" type="date" value="@(Model.Criteria.From?.ToString("yyyy-MM-dd"))" />
-    </div>
+        <div class="filter-box">
+            <label for="From">From date</label>
+            <input id="From" name="From" type="date" value="@(Model.Criteria.From?.ToString("yyyy-MM-dd"))" />
+        </div>
 
-    <div class="filter-box">
-        <label for="To">To date</label>
-        <input id="To" name="To" type="date" value="@(Model.Criteria.To?.ToString("yyyy-MM-dd"))" />
-    </div>
+        <div class="filter-box">
+            <label for="To">To date</label>
+            <input id="To" name="To" type="date" value="@(Model.Criteria.To?.ToString("yyyy-MM-dd"))" />
+        </div>
 
-    <div class="buttons">
-        <button type="submit">Search</button>
-        <a asp-action="Index">Clear</a>
+        <div class="buttons">
+            <button type="submit">Search</button>
+            <a asp-action="Index">Clear</a>
+        </div>
+
     </div>
 </form>
 
