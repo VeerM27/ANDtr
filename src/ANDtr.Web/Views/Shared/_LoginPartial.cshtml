@@ -1,26 +1,28 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@{
+    // no point linking to Log in from the Log in page itself
+    var onLoginPage = string.Equals(ViewContext.RouteData.Values["area"]?.ToString(), "Identity", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["page"]?.ToString(), "/Account/Login", StringComparison.OrdinalIgnoreCase);
+}
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item">
-        <a class="nav-link nav-pill" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+        <a class="nav-link nav-pill" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Signed in as @User.Identity?.Name</a>
     </li>
     <li class="nav-item">
         <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button type="submit" class="nav-link nav-pill btn btn-link">Logout</button>
+            <button type="submit" class="nav-link nav-pill btn btn-link">Log out</button>
         </form>
     </li>
 }
-else
+else if (!onLoginPage)
 {
     <li class="nav-item">
-        <a class="nav-link nav-pill" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link nav-pill" asp-area="Identity" asp-page="/Account/Login">Login</a>
+        <a class="nav-link nav-pill" asp-area="Identity" asp-page="/Account/Login">Log in</a>
     </li>
 }
 </ul>

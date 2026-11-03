@@ -91,6 +91,9 @@ letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and
 Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`, because
 `RequireConfirmedAccount` is on.
 
+There is no Register page. Accounts are made by admins (A1). We have no email sender either, so
+Register, forgot password, resend confirmation and external login all redirect to Log in.
+
 ## Domain model
 
 The whole model ships in one migration, `InitialDomainModel`, so nobody needs to add a second
@@ -141,6 +144,7 @@ builds it out.
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer: A4 import and refresh the dataset | |
 | Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Admin` | Veer: A5 activity log | |
+| Public pages | `Controllers/HomeController.cs` and `Areas/Identity/` | anyone, signed out | Veer: landing, log in, lockout, access denied | |
 
 After signing in, each role lands on its own page — `HomeController.Index` redirects `Employee` to
 Search, `Customer` to Shared reviews and `Admin` to Admin users. The shared layout shows only the
@@ -162,6 +166,7 @@ above. Work inside your own.
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Areas/Admin/Views/Organisations/` |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Areas/Admin/Views/Dataset/` |
 | Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Areas/Admin/Views/ActivityLog/` |
+| Public pages | `Controllers/HomeController.cs` | `Views/Home/`, `Areas/Identity/Pages/` |
 
 ### Areas connect through the database
 

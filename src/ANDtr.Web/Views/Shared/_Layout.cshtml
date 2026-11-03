@@ -9,6 +9,11 @@
         && string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase)
             ? "nav-link nav-pill active"
             : "nav-link nav-pill";
+
+    // signed out on the Log in page the menu has nothing in it, so there's no toggle for it either
+    var menuIsEmpty = User.Identity?.IsAuthenticated != true
+        && string.Equals(currentArea, "Identity", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["page"]?.ToString(), "/Account/Login", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -26,10 +31,13 @@
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light mb-4">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ANDtr</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+                @if (!menuIsEmpty)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                            aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                }
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         @if (User.IsInRole(Roles.Employee))
