@@ -59,6 +59,7 @@
         </div>
     </form>
 
+    @* a backwards date range shows its message instead of an empty table *@
     @if (Model.Error is { } error)
     {
         <p class="card-soft activity-error mb-0" role="alert">@error</p>

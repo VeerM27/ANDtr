@@ -79,6 +79,7 @@
         </section>
     }
 
+    @* only after Check. Cancel is a second button on the same form, posting to Cancel instead *@
     @if (Model.Preview is { } preview && Model.Token is { } token)
     {
         <section class="card-soft" aria-labelledby="preview-heading">

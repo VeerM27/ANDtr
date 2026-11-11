@@ -1,5 +1,6 @@
 @page
-@* Replaces Identity's RegisterConfirmation page and sends people to Log in. Gone with Register. Identity's own version showed a link to confirm any new account. *@
+@* Went with Register. The stock version showed a link that confirmed any new account, so it
+   just sends people to Log in. *@
 @functions {
     public IActionResult OnGet() => RedirectToPage("./Login");
 

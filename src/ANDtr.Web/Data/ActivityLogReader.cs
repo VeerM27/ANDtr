@@ -101,8 +101,10 @@ public sealed class ActivityLogReader(ApplicationDbContext db)
         TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), zone);
 }
 
+// The filters straight from the query string. Anything left null isn't filtered on.
 public sealed record ActivityLogFilter(string? UserId = null, int? ReviewId = null, DateOnly? From = null, DateOnly? To = null, int Page = 1);
 
+// One line of the table. ReviewName is null when there was no review, or it's been deleted since.
 public sealed record ActivityLogRow(DateTime When, string UserEmail, string Label, string? Details, string? ReviewName);
 
 // One page of the log. Page is the one actually shown, after a page number off either end was moved back.
@@ -117,6 +119,8 @@ public sealed record ActivityLogPage(IReadOnlyList<ActivityLogRow> Rows, int Tot
     public bool HasNext => Page * ActivityLogReader.PageSize < Total;
 }
 
+// one choice in a dropdown
 public sealed record FilterOption(string Value, string Text);
 
+// Everyone and every review, for the User and Review dropdowns.
 public sealed record ActivityLogFilterOptions(IReadOnlyList<FilterOption> Users, IReadOnlyList<FilterOption> Reviews);
