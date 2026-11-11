@@ -11,37 +11,38 @@ public class NoticeSearchService(ApplicationDbContext db)
         var query = db.Notices.AsNoTracking();
 
         // keyword: matches any of the main text columns
+        // (LIKE ignores upper and lower case in SQLite, Contains does not)
         if (!string.IsNullOrWhiteSpace(criteria.Keyword))
         {
-            var keyword = criteria.Keyword.Trim();
+            var pattern = $"%{criteria.Keyword.Trim()}%";
             query = query.Where(n =>
-                n.ManufacturerRecallReason.Contains(keyword)
-                || n.ProductDescription.Contains(keyword)
-                || n.ProductCodeName.Contains(keyword)
-                || n.FirmName.Contains(keyword)
-                || n.RecallNumber.Contains(keyword)
-                || (n.TradeName != null && n.TradeName.Contains(keyword)));
+                EF.Functions.Like(n.ManufacturerRecallReason, pattern)
+                || EF.Functions.Like(n.ProductDescription, pattern)
+                || EF.Functions.Like(n.ProductCodeName, pattern)
+                || EF.Functions.Like(n.FirmName, pattern)
+                || EF.Functions.Like(n.RecallNumber, pattern)
+                || (n.TradeName != null && EF.Functions.Like(n.TradeName, pattern)));
         }
 
         // product filter: the device category name
         if (!string.IsNullOrWhiteSpace(criteria.Product))
         {
-            var product = criteria.Product.Trim();
-            query = query.Where(n => n.ProductCodeName.Contains(product));
+            var pattern = $"%{criteria.Product.Trim()}%";
+            query = query.Where(n => EF.Functions.Like(n.ProductCodeName, pattern));
         }
 
         // model filter: the dataset has no model column, so model numbers live in the description
         if (!string.IsNullOrWhiteSpace(criteria.Model))
         {
-            var model = criteria.Model.Trim();
-            query = query.Where(n => n.ProductDescription.Contains(model));
+            var pattern = $"%{criteria.Model.Trim()}%";
+            query = query.Where(n => EF.Functions.Like(n.ProductDescription, pattern));
         }
 
         // manufacturer filter
         if (!string.IsNullOrWhiteSpace(criteria.Manufacturer))
         {
-            var manufacturer = criteria.Manufacturer.Trim();
-            query = query.Where(n => n.FirmName.Contains(manufacturer));
+            var pattern = $"%{criteria.Manufacturer.Trim()}%";
+            query = query.Where(n => EF.Functions.Like(n.FirmName, pattern));
         }
 
         // date range: uses the date the FDA classified the recall
