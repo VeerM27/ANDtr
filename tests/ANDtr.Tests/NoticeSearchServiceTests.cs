@@ -30,7 +30,17 @@ public sealed class NoticeSearchServiceTests : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+    [Fact]
+    public async Task SearchAsync_Keyword_RanksNoticesMatchingMoreFieldsFirst()
+    {
+        // acceptance criterion 2 (relevance ranking):
+        // "tube" is in two fields of Z-0001 (product name and description)
+        // but only one field of Z-0004 (product name).
+        // Z-0004 is newer, but Z-0001 is the better match, so it must come first.
+        var results = await SearchAsync(new NoticeSearchCriteria { Keyword = "tube" });
 
+        Assert.Equal(["Z-0001-2020", "Z-0004-2020"], results.Select(n => n.RecallNumber));
+    }
     [Fact]
     public async Task SearchAsync_NoCriteria_ReturnsAllNoticesNewestFirst()
     {
