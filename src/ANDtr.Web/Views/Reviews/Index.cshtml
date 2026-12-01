@@ -1,5 +1,43 @@
+@model List<ANDtr.Web.Models.RiskReview>
 @{
     ViewData["Title"] = "Reviews";
 }
 
 <h1>Reviews</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
+<form method="post" asp-action="Create" class="mb-4">
+    <label for="name" class="form-label">New review name</label>
+    <div class="input-group" style="max-width: 32rem;">
+        <input id="name" name="name" class="form-control" required maxlength="200"
+               placeholder="e.g. Ventilator risks December 2026" />
+        <button type="submit" class="btn btn-primary">Create review</button>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p>You have no reviews yet. Create one above.</p>
+}
+else
+{
+    <table class="table">
+        <tr>
+            <th>Name</th>
+            <th>Created</th>
+            <th>Notices</th>
+        </tr>
+        @foreach (var review in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@review.Id">@review.Name</a></td>
+                <td>@review.CreatedAt.ToString("dd/MM/yyyy")</td>
+                <td>@review.ReviewNotices.Count</td>
+            </tr>
+        }
+    </table>
+}

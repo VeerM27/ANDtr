@@ -5,8 +5,29 @@
 
 <h1>Search notices</h1>
 
+@* E3: shown when the employee came from a review, so they know where notices will be added *@
+@if (Model.ReviewId is not null)
+{
+    <div class="alert alert-secondary">
+        Adding notices to review: <strong>@Model.ReviewName</strong>
+        &middot; <a asp-controller="Reviews" asp-action="Details" asp-route-id="@Model.ReviewId">Back to the review</a>
+    </div>
+}
+
+@* E3: "Notice added" / "already in this review" message after clicking Add to review *@
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
 @* search form - uses GET so the search words show in the address bar *@
 <form method="get" asp-controller="Search" asp-action="Index">
+    @* E3: keep the review with every new search *@
+    @if (Model.ReviewId is not null)
+    {
+        <input type="hidden" name="reviewId" value="@Model.ReviewId" />
+    }
+
     <div class="search-form">
 
         <div class="keyword-box">
@@ -41,7 +62,7 @@
 
         <div class="buttons">
             <button type="submit">Search</button>
-            <a asp-action="Index">Clear</a>
+            <a asp-action="Index" asp-route-reviewId="@Model.ReviewId">Clear</a>
         </div>
 
     </div>
@@ -64,6 +85,10 @@ else
             <th>Product</th>
             <th>Manufacturer</th>
             <th>Reason for recall</th>
+            @if (Model.ReviewId is not null)
+            {
+                <th>Review</th>
+            }
         </tr>
 
         @* one row for each notice *@
@@ -78,6 +103,26 @@ else
                 <td>@n.ProductCodeName</td>
                 <td>@n.FirmName</td>
                 <td><div class="reason" title="@n.ManufacturerRecallReason">@n.ManufacturerRecallReason</div></td>
+
+                @* E3 criterion 2: show which notices are already in the review, otherwise offer to add *@
+                @if (Model.ReviewId is not null)
+                {
+                    <td>
+                        @if (Model.NoticeIdsInReview.Contains(n.Id))
+                        {
+                            <span class="badge bg-success">Already in review</span>
+                        }
+                        else
+                        {
+                            <form method="post" asp-controller="Reviews" asp-action="AddNotice">
+                                <input type="hidden" name="reviewId" value="@Model.ReviewId" />
+                                <input type="hidden" name="noticeId" value="@n.Id" />
+                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Add to review</button>
+                            </form>
+                        }
+                    </td>
+                }
             </tr>
         }
     </table>

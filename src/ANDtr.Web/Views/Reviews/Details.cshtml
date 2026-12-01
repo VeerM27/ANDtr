@@ -1,0 +1,56 @@
+@using ANDtr.Web.Data
+@model ANDtr.Web.Models.RiskReview
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<p><a asp-action="Index">&larr; All reviews</a></p>
+
+<h1>@Model.Name</h1>
+<p class="text-muted">Created @Model.CreatedAt.ToString("dd/MM/yyyy") · @Model.ReviewNotices.Count notice(s)</p>
+
+<p>
+    <a class="btn btn-primary" asp-controller="Search" asp-action="Index" asp-route-reviewId="@Model.Id">Add notices from search</a>
+</p>
+
+@if (Model.ReviewNotices.Count == 0)
+{
+    <p>No notices in this review yet. Click "Add notices from search" to find some.</p>
+}
+else
+{
+    <table class="table">
+        <tr>
+            <th>Status</th>
+            <th>Recall number</th>
+            <th>Date classified</th>
+            <th>Product</th>
+            <th>Manufacturer</th>
+            <th>Reason for recall</th>
+        </tr>
+        @foreach (var item in Model.ReviewNotices.OrderBy(rn => rn.AddedAt))
+        {
+            var notice = item.Notice!;
+            <tr>
+                <td>
+                    @* acceptance criterion 3: open recalls are clearly flagged *@
+                    @if (RiskReviewService.IsOpenRecall(notice))
+                    {
+                        <span class="badge bg-danger">Open recall</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Closed @(notice.TerminationDate?.ToString("dd/MM/yyyy"))</span>
+                    }
+                </td>
+                <td>
+                    <a asp-controller="Notices" asp-action="FdaPage" asp-route-recallNumber="@notice.RecallNumber" target="_blank">@notice.RecallNumber</a>
+                </td>
+                <td>@notice.CenterClassificationDate.ToString("dd/MM/yyyy")</td>
+                <td>@notice.ProductCodeName</td>
+                <td>@notice.FirmName</td>
+                <td>@notice.ManufacturerRecallReason</td>
+            </tr>
+        }
+    </table>
+}
