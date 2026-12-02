@@ -131,14 +131,14 @@ public sealed partial class PublicPagesTests(WebAppFactory factory) : IClassFixt
     }
 
     [Fact]
-    public async Task Get_AnyPage_SignedIn_NavSaysSignedInAsAndLinksToManage()
+    public async Task Get_AnyPage_SignedIn_NavSaysSignedInAsAndLinksToChangePassword()
     {
         var client = await factory.CreateSignedInClientAsync(Roles.Employee);
 
         var html = await (await client.GetAsync("/Search")).Content.ReadAsStringAsync();
 
         Assert.Contains("Signed in as employee@test.local", html);
-        Assert.Contains("href=\"/Identity/Account/Manage\"", html);
+        Assert.Contains("href=\"/Identity/Account/Manage/ChangePassword\"", html);
         Assert.DoesNotContain("Hello", html);
     }
 

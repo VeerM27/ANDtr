@@ -1,0 +1,7 @@
+@page
+@* No two-factor, so no codes to show. Goes to Change password like the rest. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}

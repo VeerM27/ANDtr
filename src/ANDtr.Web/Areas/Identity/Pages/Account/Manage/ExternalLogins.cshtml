@@ -1,0 +1,14 @@
+@page
+@* No outside login providers are set up. Goes to Change password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+
+    // Identity's version also had these named handlers
+    public IActionResult OnGetLinkLoginCallback() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPostLinkLogin() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPostRemoveLogin() => RedirectToPage("./ChangePassword");
+}

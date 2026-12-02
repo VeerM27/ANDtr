@@ -1,0 +1,13 @@
+@page
+@* Your email is your login, so users can't change it here, and Identity's version needs an email we
+   can't send. Goes to Change password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+
+    // Identity's version also had these named handlers
+    public IActionResult OnPostChangeEmail() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPostSendVerificationEmail() => RedirectToPage("./ChangePassword");
+}

@@ -1,0 +1,8 @@
+@page
+@* Identity's profile page, which only has a phone number we never use. Goes to Change
+   password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}

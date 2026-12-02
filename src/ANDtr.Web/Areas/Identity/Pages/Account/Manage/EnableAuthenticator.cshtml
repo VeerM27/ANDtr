@@ -1,0 +1,8 @@
+@page
+@* Two-factor isn't part of the app, and just opening Identity's version saved a key and signed you
+   out. Goes to Change password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}

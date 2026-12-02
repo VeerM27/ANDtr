@@ -1,0 +1,8 @@
+@page
+@* Only links to downloading and deleting your data, which are both gone. Goes to Change
+   password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}

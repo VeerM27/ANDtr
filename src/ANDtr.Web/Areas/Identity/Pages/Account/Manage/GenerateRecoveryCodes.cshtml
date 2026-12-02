@@ -1,0 +1,8 @@
+@page
+@* Recovery codes only make sense with two-factor, and Identity's version was a 500 without it. Goes
+   to Change password. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}
