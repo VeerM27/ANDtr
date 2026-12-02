@@ -21,6 +21,9 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.R
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddScoped<NoticeImporter>();
 builder.Services.AddScoped<NoticeRefresher>();
+builder.Services.AddScoped<NoticeSearchService>();
+builder.Services.AddScoped<RiskReviewService>();
+builder.Services.AddScoped<SharedReviewService>();
 builder.Services.AddScoped<UserDeactivator>();
 builder.Services.AddScoped<UserListReader>();
 builder.Services.AddScoped<ActivityLogger>();

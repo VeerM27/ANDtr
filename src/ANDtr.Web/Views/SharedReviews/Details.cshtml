@@ -1,0 +1,116 @@
+@using ANDtr.Web.Data
+@model ANDtr.Web.Models.RiskReview
+@{
+    ViewData["Title"] = Model.Name;
+
+    // comments about one notice show in that notice's card; the rest are the discussion
+    var reviewComments = Model.Comments
+        .Where(c => c.ReviewNoticeId is null)
+        .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+        .ToList();
+}
+
+<p><a asp-action="Index">&larr; Back to shared reviews</a></p>
+
+<div class="border rounded p-3 mb-4">
+    <h1 class="h3">@Model.Name</h1>
+    <p class="text-muted mb-0">
+        Shared by @(Model.Owner?.Email) on @(Model.SharedAt?.ToString("dd/MM/yyyy")) · @Model.ReviewNotices.Count notice(s)
+    </p>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<h2 class="h5">Notices in this review</h2>
+
+@foreach (var item in Model.ReviewNotices.OrderBy(rn => rn.AddedAt))
+{
+    var notice = item.Notice!;
+    var noticeComments = Model.Comments
+        .Where(c => c.ReviewNoticeId == item.Id)
+        .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+        .ToList();
+
+    <div class="border rounded p-3 mb-3">
+        <div class="d-flex justify-content-between">
+            <strong>@notice.RecallNumber – @notice.ProductCodeName</strong>
+            <span>
+                @if (RiskReviewService.IsOpenRecall(notice))
+                {
+                    <span class="badge bg-danger">Open recall</span>
+                }
+                <span class="badge border text-dark">Severity: Class @notice.RecallClass</span>
+            </span>
+        </div>
+        <div class="small text-muted mb-1">
+            Manufacturer: @notice.FirmName | Product: @notice.ProductCodeName | Date: @notice.CenterClassificationDate.ToString("dd/MM/yyyy")
+        </div>
+        <p class="mb-2">@notice.ManufacturerRecallReason</p>
+
+        @* C3 criterion 1: comments about this one notice *@
+        @foreach (var comment in noticeComments)
+        {
+            <div class="border rounded p-2 mb-2 small" style="border-style: dashed !important;">
+                <strong>@(comment.Author?.Email)</strong> (@(comment.Author?.OrganisationId is null ? "ANDtr" : "Customer")) · @comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")<br />
+                @comment.Body
+            </div>
+        }
+
+        <form method="post" asp-action="AddComment" asp-route-id="@Model.Id" class="d-flex gap-2">
+            <input type="hidden" name="reviewNoticeId" value="@item.Id" />
+            <input name="body" class="form-control form-control-sm" maxlength="2000" placeholder="Comment on this notice" />
+            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Comment</button>
+        </form>
+    </div>
+}
+
+<div class="border rounded p-3 mb-4">
+    <h2 class="h5">Discussion</h2>
+
+    @if (reviewComments.Count == 0)
+    {
+        <div class="border rounded p-3 mb-3 text-center text-muted" style="border-style: dashed !important;">
+            No comments yet. Ask a question or share your thoughts below.
+        </div>
+    }
+
+    @* customer comments on the left, ANDtr replies indented *@
+    @foreach (var comment in reviewComments)
+    {
+        var fromCustomer = comment.Author?.OrganisationId is not null;
+        <div class="border rounded p-2 mb-2 @(fromCustomer ? "" : "ms-4")">
+            <div class="small text-muted">
+                <strong>@(comment.Author?.Email)</strong> (@(fromCustomer ? "Customer" : "ANDtr")) · @comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+            </div>
+            <div>@comment.Body</div>
+        </div>
+    }
+
+    <hr />
+
+    @* C3 criterion 1: a comment or question about the review as a whole *@
+    <form method="post" asp-action="AddComment" asp-route-id="@Model.Id">
+        <label for="body" class="form-label">Add your comment or question</label>
+        <textarea id="body" name="body" class="form-control mb-2" rows="4" maxlength="2000" placeholder="Type here"></textarea>
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="small text-muted"><span id="body-count">0</span> / 2000</span>
+            <button type="submit" class="btn btn-dark">Post comment</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // character counter for the comment box
+        const box = document.getElementById('body');
+        const count = document.getElementById('body-count');
+        box.addEventListener('input', () => count.textContent = box.value.length);
+    </script>
+}
