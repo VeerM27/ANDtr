@@ -1,0 +1,8 @@
+@page
+@* No two-factor to turn off. Identity's version was a 500 when it wasn't on. Sends you to Change
+   password instead. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}
