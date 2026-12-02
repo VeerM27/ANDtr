@@ -26,13 +26,17 @@ public class RiskReviewService(ApplicationDbContext db)
             .ToListAsync();
     }
 
-    // one of the employee's reviews with its notices, or null if it doesn't exist or isn't theirs
+    // one of the employee's reviews with its notices, who it's shared with and its comments (C3),
+    // or null if it doesn't exist or isn't theirs
     public async Task<RiskReview?> GetReviewAsync(int reviewId, string ownerId)
     {
         return await db.RiskReviews
             .AsNoTracking()
             .Include(r => r.ReviewNotices)
                 .ThenInclude(rn => rn.Notice)
+            .Include(r => r.Organisation)
+            .Include(r => r.Comments)
+                .ThenInclude(c => c.Author)
             .FirstOrDefaultAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
     }
 

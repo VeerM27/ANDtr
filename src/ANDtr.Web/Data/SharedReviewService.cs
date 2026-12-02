@@ -53,14 +53,15 @@ public class SharedReviewService(ApplicationDbContext db)
             .ToListAsync();
     }
 
-    // one shared review with its notices and the comments a customer may see (never internal ones),
-    // or null if it isn't shared with this organisation
+    // one shared review with its notices, who shared it and the comments a customer may see
+    // (never internal ones), or null if it isn't shared with this organisation
     public async Task<RiskReview?> GetSharedReviewAsync(int reviewId, int organisationId)
     {
         return await db.RiskReviews
             .AsNoTracking()
             .Include(r => r.ReviewNotices)
                 .ThenInclude(rn => rn.Notice)
+            .Include(r => r.Owner)
             .Include(r => r.Comments.Where(c => !c.IsInternal))
                 .ThenInclude(c => c.Author)
             .FirstOrDefaultAsync(r => r.Id == reviewId && r.OrganisationId == organisationId && r.SharedAt != null);

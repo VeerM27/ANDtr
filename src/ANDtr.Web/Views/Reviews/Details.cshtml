@@ -1,13 +1,43 @@
 @using ANDtr.Web.Data
-@model ANDtr.Web.Models.RiskReview
+@using ANDtr.Web.Models
+@model RiskReview
 @{
     ViewData["Title"] = Model.Name;
+
+    // C3: the customer organisations this review can be shared with
+    var organisations = ViewData["Organisations"] as List<CustomerOrganisation> ?? new List<CustomerOrganisation>();
 }
 
 <p><a asp-action="Index">&larr; All reviews</a></p>
 
 <h1>@Model.Name</h1>
 <p class="text-muted">Created @Model.CreatedAt.ToString("dd/MM/yyyy") · @Model.ReviewNotices.Count notice(s)</p>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
+@* C3: share the review with a customer organisation so they can see it and comment *@
+@if (Model.SharedAt is null)
+{
+    <form method="post" asp-action="Share" asp-route-id="@Model.Id" class="mb-3">
+        <label for="organisationId" class="form-label">Share with a customer</label>
+        <div class="input-group" style="max-width: 32rem;">
+            <select id="organisationId" name="organisationId" class="form-select" required>
+                @foreach (var organisation in organisations)
+                {
+                    <option value="@organisation.Id">@organisation.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-outline-primary">Share</button>
+        </div>
+    </form>
+}
+else
+{
+    <p><span class="badge bg-info text-dark">Shared with @(Model.Organisation?.Name) on @(Model.SharedAt?.ToString("dd/MM/yyyy"))</span></p>
+}
 
 <p>
     <a class="btn btn-primary" asp-controller="Search" asp-action="Index" asp-route-reviewId="@Model.Id">Add notices from search</a>
@@ -53,4 +83,43 @@ else
             </tr>
         }
     </table>
+}
+
+@* C3: the discussion with the customer, oldest first; ANDtr replies are indented *@
+<h2 class="h4 mt-4">Discussion</h2>
+
+@if (Model.Comments.Count == 0)
+{
+    <p class="text-muted">No comments yet.</p>
+}
+else
+{
+    <div>
+        @foreach (var comment in Model.Comments.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id))
+        {
+            var fromCustomer = comment.Author?.OrganisationId is not null;
+            var aboutNotice = Model.ReviewNotices.FirstOrDefault(rn => rn.Id == comment.ReviewNoticeId)?.Notice?.RecallNumber;
+            <div class="border rounded p-2 mb-2 @(fromCustomer ? "" : "ms-4")">
+                <div class="small text-muted">
+                    <strong>@(comment.Author?.Email)</strong> (@(fromCustomer ? "Customer" : "ANDtr"))
+                    · @comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                    · @(aboutNotice is null ? "whole review" : "notice " + aboutNotice)
+                </div>
+                <div>@comment.Body</div>
+            </div>
+        }
+    </div>
+}
+
+@if (Model.SharedAt is not null)
+{
+    <form method="post" asp-action="Reply" asp-route-id="@Model.Id" class="mt-3">
+        <label for="body" class="form-label">Reply to the customer</label>
+        <textarea id="body" name="body" class="form-control mb-2" rows="3" required maxlength="2000"></textarea>
+        <button type="submit" class="btn btn-primary">Post reply</button>
+    </form>
+}
+else
+{
+    <p class="text-muted">Share the review with a customer to start a discussion.</p>
 }

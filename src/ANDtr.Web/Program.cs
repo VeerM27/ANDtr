@@ -19,6 +19,7 @@ builder.Services.AddScoped<NoticeImporter>();
 builder.Services.AddScoped<NoticeRefresher>();
 builder.Services.AddScoped<NoticeSearchService>();
 builder.Services.AddScoped<RiskReviewService>();
+builder.Services.AddScoped<SharedReviewService>();
 builder.Services.AddSingleton<DatasetUploadStore>();
 builder.Services.AddScoped<DevDataSeeder>();
 builder.Services.AddControllersWithViews();

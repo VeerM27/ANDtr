@@ -1,6 +1,9 @@
 @model List<ANDtr.Web.Models.RiskReview>
 @{
     ViewData["Title"] = "Reviews";
+
+    // C3 criterion 2: reviews where a customer's newest comment hasn't been answered yet
+    var unanswered = ViewData["Unanswered"] as IReadOnlySet<int> ?? new HashSet<int>();
 }
 
 <h1>Reviews</h1>
@@ -30,6 +33,8 @@ else
             <th>Name</th>
             <th>Created</th>
             <th>Notices</th>
+            <th>Shared</th>
+            <th>Customer questions</th>
         </tr>
         @foreach (var review in Model)
         {
@@ -37,6 +42,13 @@ else
                 <td><a asp-action="Details" asp-route-id="@review.Id">@review.Name</a></td>
                 <td>@review.CreatedAt.ToString("dd/MM/yyyy")</td>
                 <td>@review.ReviewNotices.Count</td>
+                <td>@(review.SharedAt is null ? "Not shared" : "Shared")</td>
+                <td>
+                    @if (unanswered.Contains(review.Id))
+                    {
+                        <span class="badge bg-warning text-dark">Unanswered question</span>
+                    }
+                </td>
             </tr>
         }
     </table>
