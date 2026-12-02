@@ -17,6 +17,7 @@ public sealed class DatasetUploadStore
         _directory = directory;
     }
 
+    // the Guid goes in the page as a hidden field and comes back with Apply or Cancel
     public async Task<Guid> SaveAsync(Stream file)
     {
         Directory.CreateDirectory(_directory);

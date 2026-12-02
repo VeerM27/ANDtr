@@ -1,0 +1,49 @@
+@page
+@model LoginModel
+@* Our own markup for Identity's Log in page. Identity's LoginModel still does the signing in, so A3's
+   deactivated check runs as before. Register, forgot password and outside logins are gone since
+   accounts come from an admin and we can't send email. *@
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="row justify-content-center">
+    <div class="col-sm-10 col-md-8 col-lg-5 mt-md-4">
+        <h1 class="h3 mb-3">Log in</h1>
+
+        <section class="card-soft">
+            <form id="account" method="post">
+                @* form-level errors like "Invalid login attempt." as plain lines, not a bulleted summary *@
+                @foreach (var error in ViewData.ModelState[string.Empty]?.Errors ?? [])
+                {
+                    <p class="text-danger mb-3" role="alert">@error.ErrorMessage</p>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Input.Email" class="form-label">Email</label>
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" />
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="form-label">Password</label>
+                    <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" />
+                    <span asp-validation-for="Input.Password" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="Input.RememberMe" class="form-check-input" />
+                    <label asp-for="Input.RememberMe" class="form-check-label">Remember me</label>
+                </div>
+
+                <button id="login-submit" type="submit" class="btn btn-pill btn-pill-primary w-100">Log in</button>
+            </form>
+
+            <p class="login-help">Can’t log in? Contact your admin.</p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

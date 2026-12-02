@@ -91,6 +91,9 @@ letter, a lowercase letter, a digit and a symbol), the seeder logs a warning and
 Startup never fails because of seeding. Seeded users get `EmailConfirmed = true`, because
 `RequireConfirmedAccount` is on.
 
+There is no Register page. Accounts are made by admins (A1). We have no email sender either, so
+Register, forgot password, resend confirmation and external login all redirect to Log in.
+
 ## Domain model
 
 The whole model ships in one migration, `InitialDomainModel`, so nobody needs to add a second
@@ -106,7 +109,7 @@ relationships, required fields and indexes are configured in `ApplicationDbConte
 | `ReviewNotice` | `Id`, `RiskReviewId`, `NoticeId`, `AddedAt` |
 | `Comment` | `Id`, `RiskReviewId`, `ReviewNoticeId?`, `AuthorId`, `Body`, `IsInternal`, `CreatedAt` |
 | `Notification` | `Id`, `UserId`, `RiskReviewId`, `Message`, `CreatedAt`, `IsRead` |
-| `ActivityLog` | `Id`, `UserId`, `Action`, `RiskReviewId?`, `CreatedAt` |
+| `ActivityLog` | `Id`, `UserId`, `Action` (an `ActivityAction`), `RiskReviewId?`, `Details?`, `CreatedAt` |
 
 Things worth knowing before you build on it:
 
@@ -141,6 +144,7 @@ builds it out.
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Admin` | Vrunda | |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Admin` | Veer: A4 import and refresh the dataset | |
 | Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Admin` | Veer: A5 activity log | |
+| Public pages | `Controllers/HomeController.cs` and `Areas/Identity/` | anyone, signed out | Veer: landing, log in, lockout, access denied | |
 
 After signing in, each role lands on its own page — `HomeController.Index` redirects `Employee` to
 Search, `Customer` to Shared reviews and `Admin` to Admin users. The shared layout shows only the
@@ -162,6 +166,7 @@ above. Work inside your own.
 | Admin organisations | `Areas/Admin/Controllers/OrganisationsController.cs` | `Areas/Admin/Views/Organisations/` |
 | Admin dataset | `Areas/Admin/Controllers/DatasetController.cs` | `Areas/Admin/Views/Dataset/` |
 | Admin activity log | `Areas/Admin/Controllers/ActivityLogController.cs` | `Areas/Admin/Views/ActivityLog/` |
+| Public pages | `Controllers/HomeController.cs` | `Views/Home/`, `Areas/Identity/Pages/` |
 
 ### Areas connect through the database
 
@@ -213,6 +218,37 @@ seeder additions small and mention them in your pull request.
 ### The one rule
 
 Never change files in another person's area without their agreement.
+
+## Logging activity
+
+The Admin activity log (A5) shows rows from the `ActivityLogs` table. To log something from your
+area, take `ActivityLogger` in your constructor and call it after your own save:
+
+```csharp
+await _db.SaveChangesAsync();
+await _activity.LogAsync(userId, ActivityAction.Shared, review.Id, details: organisation.Name);
+```
+
+`userId` is whoever did it. The review id and `details` are optional. Details is the short bit of
+text the log page shows under the action, and anything over 500 characters gets cut.
+
+If the log row has to go in the same save as your own changes, call `Add` instead and save once
+yourself. A3 and A4 do it that way.
+
+| Value | Story | Details |
+|---|---|---|
+| `Shared` | E5, Josef | the organisation name |
+| `Viewed` | C2, Josef: a customer opens a shared review, once per page load | |
+| `CommentedInternal`, `CommentedCustomerVisible` | E4, Abdullah: pick by `IsInternal` | |
+| `CommentedCustomerVisible` | C3, Aman: customer comments | |
+| `Reassigned` | A6, Vrunda | `to new.owner@...` |
+| `DatasetRefreshed` | A4, Veer | file name and counts |
+| `UserDeactivated`, `UserReactivated` | A3, Veer | the user's email |
+| `Other` | nobody | only for old rows from before the fixed set |
+
+Values are stored by name, so don't rename one. The rows already saved under the old name would stop
+matching. Adding a value is fine and needs no migration, but the page shows it as "Other" until it
+has a label in `ActivityLogReader`, so ask Veer to add it.
 
 ## Testing
 

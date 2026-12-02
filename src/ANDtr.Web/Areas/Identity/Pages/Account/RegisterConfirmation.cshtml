@@ -1,0 +1,8 @@
+@page
+@* Went with Register. The stock version showed a link that confirmed any new account, so it
+   just sends people to Log in. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./Login");
+
+    public IActionResult OnPost() => RedirectToPage("./Login");
+}

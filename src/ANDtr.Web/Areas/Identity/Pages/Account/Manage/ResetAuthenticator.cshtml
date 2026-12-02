@@ -1,0 +1,7 @@
+@page
+@* Nothing to reset without two-factor, so this goes to Change password too. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}

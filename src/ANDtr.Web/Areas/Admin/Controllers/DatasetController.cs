@@ -18,6 +18,7 @@ public class DatasetController(NoticeRefresher refresher, DatasetUploadStore upl
     private const string AppliedKey = "DatasetApplied";
     private static readonly TimeSpan CheckedFileLifetime = TimeSpan.FromHours(1);
 
+    // Apply redirects here with its counts in TempData, so refreshing the page can't apply it twice
     public async Task<IActionResult> Index()
     {
         var applied = TempData[AppliedKey] is string json ? JsonSerializer.Deserialize<RefreshResult>(json) : null;
@@ -65,6 +66,7 @@ public class DatasetController(NoticeRefresher refresher, DatasetUploadStore upl
         });
     }
 
+    // reads the checked file again rather than trusting the preview the browser saw
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(Guid token, string? fileName)

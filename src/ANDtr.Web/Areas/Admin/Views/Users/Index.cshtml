@@ -1,5 +1,48 @@
+@model ANDtr.Web.Areas.Admin.Models.UsersPageModel
 @{
     ViewData["Title"] = "Users";
 }
 
-<h1>Users</h1>
+<div class="users-page">
+    <h1 class="h3">Users</h1>
+
+    @* set by Deactivate and Reactivate before they redirect back here *@
+    @if (TempData["UserStatusMessage"] is string message)
+    {
+        <p class="card-soft mb-0" role="status">@message</p>
+    }
+    @if (TempData["UserStatusError"] is string error)
+    {
+        <p class="card-soft users-error mb-0" role="alert">@error</p>
+    }
+
+    <ol class="card-soft users-list">
+        @foreach (var user in Model.Users)
+        {
+            var isMe = user.Id == Model.CurrentUserId;
+            <li class="users-row">
+                <div class="users-main">
+                    <span class="users-email">@user.Email</span>
+                    <span class="badge-soft @(user.Role switch { Roles.Admin => "badge-soft-orchid", Roles.Customer => "badge-soft-berry", _ => "badge-soft-neutral" })">@user.Role</span>
+                    @if (isMe)
+                    {
+                        <span class="badge-soft badge-soft-neutral">You</span>
+                    }
+                    <span class="badge-soft badge-soft-neutral">@(user.IsActive ? "Active" : "Deactivated")</span>
+                    @if (user.Organisation is { } organisation)
+                    {
+                        <span class="users-organisation">@organisation</span>
+                    }
+                </div>
+                @* no Deactivate on your own row, and the server refuses it anyway *@
+                @if (!isMe)
+                {
+                    <form method="post" asp-action="@(user.IsActive ? "Deactivate" : "Reactivate")">
+                        <input type="hidden" name="userId" value="@user.Id" />
+                        <button type="submit" class="btn btn-pill btn-pill-neutral">@(user.IsActive ? "Deactivate" : "Reactivate")<span class="visually-hidden"> @user.Email</span></button>
+                    </form>
+                }
+            </li>
+        }
+    </ol>
+</div>

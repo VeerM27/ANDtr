@@ -1,0 +1,7 @@
+@page
+@* Back to Log in. Only reachable from a confirmation email, and we never send one. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./Login");
+
+    public IActionResult OnPost() => RedirectToPage("./Login");
+}

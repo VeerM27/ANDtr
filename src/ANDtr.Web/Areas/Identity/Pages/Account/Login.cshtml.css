@@ -1,0 +1,7 @@
+/* Log in page only. The card and buttons come from site.css. */
+
+.login-help {
+  color: var(--text-muted);
+  margin: 1rem 0 0;
+  text-align: center;
+}

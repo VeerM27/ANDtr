@@ -33,6 +33,11 @@
 /src/ANDtr.Web/Areas/Admin/Controllers/ActivityLogController.cs     @VeerM27
 /src/ANDtr.Web/Areas/Admin/Views/ActivityLog/                       @VeerM27
 
+# Public pages: the signed-out landing page and Identity's log in, lockout and access denied
+/src/ANDtr.Web/Controllers/HomeController.cs                @VeerM27
+/src/ANDtr.Web/Views/Home/                                  @VeerM27
+/src/ANDtr.Web/Areas/Identity/                              @VeerM27
+
 # Shared files, from the Shared files list in CONTRIBUTING.md
 /src/ANDtr.Web/Views/Shared/                                @VeerM27
 /src/ANDtr.Web/Program.cs                                   @VeerM27

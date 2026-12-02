@@ -1,5 +1,136 @@
+@using System.Globalization
+@model ANDtr.Web.Areas.Admin.Models.ActivityLogPageModel
 @{
     ViewData["Title"] = "Activity log";
+    var logPage = Model.Page;
+    var filter = Model.Filter;
+    var britishDates = CultureInfo.GetCultureInfo("en-GB");
+
+    // the current filters plus a page number, for Previous and Next
+    Dictionary<string, string> RouteFor(int pageNumber)
+    {
+        var route = new Dictionary<string, string> { ["page"] = pageNumber.ToString(CultureInfo.InvariantCulture) };
+        if (!string.IsNullOrEmpty(filter.UserId)) route["userId"] = filter.UserId;
+        if (filter.ReviewId is { } reviewId) route["reviewId"] = reviewId.ToString(CultureInfo.InvariantCulture);
+        if (filter.From is { } from) route["from"] = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (filter.To is { } to) route["to"] = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return route;
+    }
 }
 
-<h1>Activity log</h1>
+<div class="activity-page">
+    <h1 class="h3">Activity log</h1>
+
+    @* the tag helper form and link don't get this page's scoped CSS, so the layout goes on a plain div *@
+    <form class="card-soft" method="get" asp-action="Index" aria-label="Filter the log">
+        <div class="activity-filters">
+            <div class="activity-field activity-field-wide">
+                <label for="userId" class="form-label">User</label>
+                <select id="userId" name="userId" class="form-select">
+                    <option value="">Anyone</option>
+                    @foreach (var user in Model.Options.Users)
+                    {
+                        <option value="@user.Value" selected="@(user.Value == filter.UserId)">@user.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="activity-field activity-field-wide">
+                <label for="reviewId" class="form-label">Review</label>
+                <select id="reviewId" name="reviewId" class="form-select">
+                    <option value="">Any review</option>
+                    @foreach (var review in Model.Options.Reviews)
+                    {
+                        <option value="@review.Value" selected="@(review.Value == filter.ReviewId?.ToString(CultureInfo.InvariantCulture))">@review.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="activity-field">
+                <label for="from" class="form-label">From</label>
+                <input id="from" name="from" type="date" class="form-control" value="@filter.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            <div class="activity-field">
+                <label for="to" class="form-label">To</label>
+                <input id="to" name="to" type="date" class="form-control" value="@filter.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            <div class="activity-actions">
+                <button type="submit" class="btn btn-pill btn-pill-primary">Filter</button>
+                <a href="@Url.Action("Index")" class="activity-clear">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    @* a backwards date range shows its message instead of an empty table *@
+    @if (Model.Error is { } error)
+    {
+        <p class="card-soft activity-error mb-0" role="alert">@error</p>
+    }
+    else if (logPage.Total == 0)
+    {
+        <p class="card-soft activity-muted mb-0">
+            @(Model.IsFiltered ? "Nothing in the log matches these filters." : "Nothing has been logged yet.")
+        </p>
+    }
+    else
+    {
+        <div class="card-soft activity-table-wrap">
+            <table class="activity-table">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">User</th>
+                        <th scope="col">What they did</th>
+                        <th scope="col">Review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in logPage.Rows)
+                    {
+                        <tr>
+                            <td class="activity-when">@row.When.ToLocalTime().ToString("d MMM yyyy, HH:mm", britishDates)</td>
+                            <td>@row.UserEmail</td>
+                            <td>
+                                <span class="badge-soft badge-soft-berry">@row.Label</span>
+                                @if (row.Details is { } details)
+                                {
+                                    <div class="activity-details">@details</div>
+                                }
+                            </td>
+                            <td>
+                                @if (row.ReviewName is { } reviewName)
+                                {
+                                    @reviewName
+                                }
+                                else
+                                {
+                                    <span class="activity-muted">None</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="activity-pager">
+            <p class="activity-muted mb-0">Showing @logPage.FirstShown to @logPage.LastShown of @logPage.Total entries</p>
+            <nav class="d-flex gap-2" aria-label="Log pages">
+                @if (logPage.HasPrevious)
+                {
+                    <a class="btn btn-pill btn-pill-neutral" asp-action="Index" asp-all-route-data="RouteFor(logPage.Page - 1)">Previous</a>
+                }
+                else
+                {
+                    <span class="btn btn-pill btn-pill-neutral disabled" aria-disabled="true">Previous</span>
+                }
+                @if (logPage.HasNext)
+                {
+                    <a class="btn btn-pill btn-pill-neutral" asp-action="Index" asp-all-route-data="RouteFor(logPage.Page + 1)">Next</a>
+                }
+                else
+                {
+                    <span class="btn btn-pill btn-pill-neutral disabled" aria-disabled="true">Next</span>
+                }
+            </nav>
+        </div>
+    }
+</div>

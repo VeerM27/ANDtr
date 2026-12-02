@@ -99,7 +99,7 @@ public sealed class DatasetControllerTests : IDisposable
         Assert.Equal(nameof(DatasetController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
         Assert.Empty(_uploads.GetFiles());
         Assert.Equal(1, await NewContext().Notices.CountAsync());
-        Assert.StartsWith("Dataset refreshed from FDAdataset-v2.xlsx", (await NewContext().ActivityLogs.SingleAsync()).Action);
+        Assert.StartsWith("From FDAdataset-v2.xlsx", (await NewContext().ActivityLogs.SingleAsync()).Details);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class DatasetControllerTests : IDisposable
         };
 
         return new DatasetController(
-            new NoticeRefresher(db, NullLogger<NoticeRefresher>.Instance),
+            new NoticeRefresher(db, new ActivityLogger(db), NullLogger<NoticeRefresher>.Instance),
             new DatasetUploadStore(_uploads.FullName))
         {
             ControllerContext = new ControllerContext { HttpContext = http },

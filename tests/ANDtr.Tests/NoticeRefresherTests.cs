@@ -217,7 +217,8 @@ public sealed class NoticeRefresherTests : IDisposable
         await Refresher(db).RefreshAsync(Workbook(Row("Z-1", "MNT"), Row("Z-2", "LZG")), "FDAdataset-v2.xlsx", AdminId);
 
         var log = await NewContext().ActivityLogs.SingleAsync();
-        Assert.Equal("Dataset refreshed from FDAdataset-v2.xlsx: 2 added, 0 updated, 0 unchanged, 0 not in file", log.Action);
+        Assert.Equal(ActivityAction.DatasetRefreshed, log.Action);
+        Assert.Equal("From FDAdataset-v2.xlsx: 2 added, 0 updated, 0 unchanged, 0 not in file", log.Details);
         Assert.Equal(AdminId, log.UserId);
         Assert.Null(log.RiskReviewId);
     }
@@ -261,7 +262,7 @@ public sealed class NoticeRefresherTests : IDisposable
         Assert.Equal("admin@andtr.local", status.LastRefreshedBy);
         Assert.Equal(DateTimeKind.Utc, status.LastRefreshedAt?.Kind);
         Assert.InRange(status.LastRefreshedAt!.Value, before, DateTime.UtcNow.AddSeconds(1));
-        Assert.StartsWith("Dataset refreshed from a.xlsx", status.LastRefreshSummary);
+        Assert.StartsWith("From a.xlsx", status.LastRefreshSummary);
     }
 
     private static (int Added, int Updated, int Unchanged, int NotInFile) Counts(RefreshResult result) =>
@@ -353,7 +354,7 @@ public sealed class NoticeRefresherTests : IDisposable
         Assert.Equal(expectedLogRows, await db.ActivityLogs.CountAsync());
     }
 
-    private static NoticeRefresher Refresher(ApplicationDbContext db) => new(db, NullLogger<NoticeRefresher>.Instance);
+    private static NoticeRefresher Refresher(ApplicationDbContext db) => new(db, new ActivityLogger(db), NullLogger<NoticeRefresher>.Instance);
 
     private ApplicationDbContext NewContext() =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options);

@@ -30,6 +30,10 @@ namespace ANDtr.Web.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("RiskReviewId")
                         .HasColumnType("INTEGER");
 
@@ -38,6 +42,8 @@ namespace ANDtr.Web.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("RiskReviewId");
 

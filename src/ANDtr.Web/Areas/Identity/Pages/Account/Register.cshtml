@@ -1,0 +1,8 @@
+@page
+@* Redirects to Log in because accounts come from admins now (A1). Identity's own Register
+   let anyone sign up and confirm themselves, see #33. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./Login");
+
+    public IActionResult OnPost() => RedirectToPage("./Login");
+}

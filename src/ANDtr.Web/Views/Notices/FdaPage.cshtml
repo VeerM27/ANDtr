@@ -4,6 +4,8 @@
     ViewData["Title"] = "FDA recall page";
 }
 
+@* Only shown when a notice has no FDA link, since the re-uploaded dataset dropped WEB_ADDRESS
+   (see #28). When there is a link the controller just redirects. *@
 <div class="row">
     <div class="col-lg-8">
         <h1 class="h3">FDA recall page</h1>

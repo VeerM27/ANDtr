@@ -136,7 +136,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<ActivityLog>(entity =>
         {
             entity.Property(a => a.UserId).IsRequired();
-            entity.Property(a => a.Action).IsRequired();
+            // stored as the name, so it still reads in sqlite3
+            entity.Property(a => a.Action).IsRequired().HasConversion<string>();
+            entity.Property(a => a.Details).HasMaxLength(ActivityLogger.MaxDetailsLength);
+
+            // the log page lists newest first and filters by date
+            entity.HasIndex(a => a.CreatedAt);
 
             entity.HasOne(a => a.User)
                 .WithMany()

@@ -1,0 +1,8 @@
+@page
+@* Accounts are deactivated by an admin, never deleted. Identity's version let a new account delete
+   itself with no trace. Goes to Change password, the only Manage page left. *@
+@functions {
+    public IActionResult OnGet() => RedirectToPage("./ChangePassword");
+
+    public IActionResult OnPost() => RedirectToPage("./ChangePassword");
+}
