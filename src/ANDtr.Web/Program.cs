@@ -22,6 +22,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 builder.Services.AddScoped<NoticeImporter>();
 builder.Services.AddScoped<NoticeRefresher>();
 builder.Services.AddScoped<UserDeactivator>();
+builder.Services.AddScoped<UserListReader>();
 builder.Services.AddScoped<ActivityLogger>();
 builder.Services.AddScoped<ActivityLogReader>();
 builder.Services.AddSingleton<DatasetUploadStore>();

@@ -1,0 +1,62 @@
+/* The admin's Users list. Panels, chips and buttons come from site.css. */
+
+.users-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.users-page h1 {
+  margin-bottom: 0;
+}
+
+/* palette colours only, the same as the other pages' errors */
+.users-error {
+  background-color: var(--blush);
+  border-color: var(--petal-line);
+  color: var(--berry-deep);
+}
+
+/* one panel holding the list, rows split by a line rather than a card each */
+.users-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* the button stays on the right however long the email is, and drops under it on a phone */
+.users-row {
+  align-items: center;
+  display: grid;
+  gap: .5rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 1rem 1.25rem;
+}
+
+@media (max-width: 575.98px) {
+  .users-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+.users-row + .users-row {
+  border-top: 1px solid var(--line);
+}
+
+.users-main {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .5rem;
+  min-width: 0;
+}
+
+.users-email {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.users-organisation {
+  color: var(--text-muted);
+}
