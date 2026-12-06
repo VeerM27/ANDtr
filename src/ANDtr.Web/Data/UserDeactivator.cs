@@ -19,7 +19,8 @@ public sealed class UserDeactivator(
 
     private async Task<UserStatusResult> SetActiveAsync(string userId, string adminId, bool active)
     {
-        // an admin locking themselves out would be bad, and it means there's always one active admin left
+        // stops an admin deactivating themselves. Two admins deactivating each other at the same moment
+        // would leave nobody active, fine at our size
         if (!active && userId == adminId)
         {
             return UserStatusResult.Failed("You can't deactivate your own account.");
