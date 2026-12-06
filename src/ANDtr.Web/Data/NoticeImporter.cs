@@ -38,11 +38,21 @@ public sealed partial class NoticeImporter(
 
     // The rest import fine without their column, but a dropped one is worth saying out loud. The
     // re-uploaded dataset lost WEB_ADDRESS and nothing in the log said so.
-    private static readonly string[] OptionalColumns =
-    [
-        ProductCodeName, RegulationNumber, WebAddress, ProductDescription, TradeName,
-        PostedInternetDate, TerminationDate, FeiNumber, FirmName, ManufacturerRecallReason,
-    ];
+    // Each one maps to the Notice property it fills, which the refresher needs to leave that field
+    // alone when the column's missing. One list, so a new column can't be added to only one of them.
+    internal static readonly Dictionary<string, string> OptionalColumns = new()
+    {
+        [ProductCodeName] = nameof(Notice.ProductCodeName),
+        [RegulationNumber] = nameof(Notice.RegulationNumber),
+        [WebAddress] = nameof(Notice.WebAddress),
+        [ProductDescription] = nameof(Notice.ProductDescription),
+        [TradeName] = nameof(Notice.TradeName),
+        [PostedInternetDate] = nameof(Notice.PostedInternetDate),
+        [TerminationDate] = nameof(Notice.TerminationDate),
+        [FeiNumber] = nameof(Notice.FeiNumber),
+        [FirmName] = nameof(Notice.FirmName),
+        [ManufacturerRecallReason] = nameof(Notice.ManufacturerRecallReason),
+    };
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRuns();
@@ -129,7 +139,7 @@ public sealed partial class NoticeImporter(
 
         var columns = ResolveColumns(headerRow);
         var missingRequired = RequiredColumns.Where(name => !columns.ContainsKey(name)).ToArray();
-        var missingOptional = OptionalColumns.Where(name => !columns.ContainsKey(name)).ToArray();
+        var missingOptional = OptionalColumns.Keys.Where(name => !columns.ContainsKey(name)).ToArray();
 
         var notices = new List<Notice>();
         var skippedWithoutRecallNumber = 0;
