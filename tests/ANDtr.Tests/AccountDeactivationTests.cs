@@ -13,6 +13,11 @@ namespace ANDtr.Tests;
 public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
 {
     private const string Password = "Test-Passw0rd!";
+    private const string WrongPassword = "Wrong-Passw0rd!";
+
+    private const string LockoutText =
+        "This account has been deactivated, or locked for a few minutes after too many wrong passwords. "
+        + "Try again later, or contact an admin if it keeps happening.";
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryToken();
@@ -38,10 +43,42 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         await SetActiveDirectlyAsync(email, false);
         var client = await factory.CreateAnonymousClientAsync();
 
-        var response = await LogInAsync(client, email, "Wrong-Passw0rd!");
+        var response = await LogInAsync(client, email, WrongPassword);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Invalid login attempt.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Login_FiveWrongPasswords_FifthGoesToLockout()
+    {
+        var email = await NewUserAsync(Roles.Employee);
+        var client = await factory.CreateAnonymousClientAsync();
+
+        await AssertFourWrongThenLockedOnFifthAsync(client, email);
+
+        // locked now, so even the right password doesn't get in
+        var right = await LogInAsync(client, email, Password);
+        Assert.Contains("/Identity/Account/Lockout", right.Headers.Location?.OriginalString);
+        var search = await client.GetAsync("/Search");
+        Assert.Contains("/Identity/Account/Login", search.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Login_DeactivatedUser_FiveWrongPasswords_FifthGoesToLockout()
+    {
+        // same try as an active account, or the timing would show which accounts are deactivated
+        var email = await NewUserAsync(Roles.Employee);
+        await SetActiveDirectlyAsync(email, false);
+        var client = await factory.CreateAnonymousClientAsync();
+
+        await AssertFourWrongThenLockedOnFifthAsync(client, email);
+
+        using var scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.NotNull(user);
+        Assert.True(await userManager.IsLockedOutAsync(user));
     }
 
     [Fact]
@@ -52,7 +89,7 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
         var response = await client.GetAsync("/Identity/Account/Lockout");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("This account has been deactivated or locked, contact an admin.", await response.Content.ReadAsStringAsync());
+        Assert.Contains(LockoutText, await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -227,6 +264,21 @@ public sealed partial class AccountDeactivationTests(WebAppFactory factory) : IC
             new KeyValuePair<string, string>("userId", userId),
             new KeyValuePair<string, string>("__RequestVerificationToken", token),
         ]));
+    }
+
+    // Identity's default is 5 wrong tries
+    private static async Task AssertFourWrongThenLockedOnFifthAsync(HttpClient client, string email)
+    {
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            var wrong = await LogInAsync(client, email, WrongPassword);
+            Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+            Assert.Contains("Invalid login attempt.", await wrong.Content.ReadAsStringAsync());
+        }
+
+        var fifth = await LogInAsync(client, email, WrongPassword);
+        Assert.Equal(HttpStatusCode.Redirect, fifth.StatusCode);
+        Assert.Contains("/Identity/Account/Lockout", fifth.Headers.Location?.OriginalString);
     }
 
     private static async Task<HttpResponseMessage> LogInAsync(HttpClient client, string email, string password)

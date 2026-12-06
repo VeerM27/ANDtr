@@ -24,10 +24,19 @@ public sealed class ActiveUserSignInManager(
         // everyone else gets the usual "Invalid login attempt."
         if (!user.IsActive)
         {
-            return await UserManager.CheckPasswordAsync(user, password) ? SignInResult.LockedOut : SignInResult.Failed;
+            if (await UserManager.IsLockedOutAsync(user) || await UserManager.CheckPasswordAsync(user, password))
+            {
+                return SignInResult.LockedOut;
+            }
+
+            // counted and locked on the same try as an active account, so the two can't be told apart
+            await UserManager.AccessFailedAsync(user);
+            return await UserManager.IsLockedOutAsync(user) ? SignInResult.LockedOut : SignInResult.Failed;
         }
 
-        return await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
+        // Identity's Log in page passes false, which lets anyone guess forever. So wrong passwords always
+        // count, Identity's defaults: 5 tries, locked for 5 minutes.
+        return await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
     }
 
     // covers the other ways in (2FA, external logins), which all go through this

@@ -9,22 +9,6 @@ namespace ANDtr.Web.Data;
 // (RecallNumber, ProductCode), updated in place and never deleted, so reviews that use them keep working.
 public sealed class NoticeRefresher(ApplicationDbContext db, ActivityLogger activity, ILogger<NoticeRefresher> logger)
 {
-    // A column missing from the file leaves that field alone on existing notices, so each optional
-    // column needs the property it fills.
-    private static readonly Dictionary<string, string> OptionalColumnProperties = new()
-    {
-        ["PRODUCT_CODE_NAME"] = nameof(Notice.ProductCodeName),
-        ["REGULATION_NUMBER"] = nameof(Notice.RegulationNumber),
-        ["WEB_ADDRESS"] = nameof(Notice.WebAddress),
-        ["PRODUCT_DESCRIPTION"] = nameof(Notice.ProductDescription),
-        ["TRADE_NAME"] = nameof(Notice.TradeName),
-        ["POSTED_INTERNET_DT"] = nameof(Notice.PostedInternetDate),
-        ["TERMINATION_DT"] = nameof(Notice.TerminationDate),
-        ["FEI_NUMBER"] = nameof(Notice.FeiNumber),
-        ["FIRM_NAME"] = nameof(Notice.FirmName),
-        ["MANUFACTURER_RECALL_REASON"] = nameof(Notice.ManufacturerRecallReason),
-    };
-
     // The Check step: same counts as a refresh, nothing saved.
     public async Task<RefreshResult> CheckAsync(Stream file)
     {
@@ -141,7 +125,7 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ActivityLogger acti
         }
 
         var existing = await db.Notices.ToDictionaryAsync(n => (n.RecallNumber, n.ProductCode));
-        var keepProperties = sheet.MissingOptional.Select(column => OptionalColumnProperties[column]).ToArray();
+        var keepProperties = sheet.MissingOptional.Select(column => NoticeImporter.OptionalColumns[column]).ToArray();
         var keysInFile = new HashSet<(string, string)>();
         int added = 0, updated = 0, unchanged = 0;
 
