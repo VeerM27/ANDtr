@@ -31,7 +31,8 @@ public sealed class ActivityLogReader(ApplicationDbContext db)
             query = query.Where(a => a.CreatedAt >= fromUtc);
         }
 
-        if (filter.To is { } to)
+        // the very last date has no next day to stop at, so it's the same as no To at all
+        if (filter.To is { } to && to < DateOnly.MaxValue)
         {
             var toUtc = StartOfDayUtc(to.AddDays(1), zone);
             query = query.Where(a => a.CreatedAt < toUtc);

@@ -55,6 +55,24 @@ public sealed class ActivityLogControllerTests : IDisposable
         Assert.Equal(2, model.Page.Total);
     }
 
+    // the first and last dates a date box can send, the log rows are from today
+    [Theory]
+    [InlineData(null, "9999-12-31", 2)]
+    [InlineData("0001-01-01", null, 2)]
+    [InlineData(null, "0001-01-01", 0)]
+    public async Task Index_DateAtEitherEndOfTheCalendar_ShowsTheLogNotAnError(string? from, string? to, int expectedRows)
+    {
+        await SeedAsync();
+
+        var result = await NewController().Index(null, null, ParseDate(from), ParseDate(to));
+
+        var model = ModelOf(result);
+        Assert.Null(model.Error);
+        Assert.Equal(expectedRows, model.Page.Rows.Count);
+    }
+
+    private static DateOnly? ParseDate(string? date) => date is null ? null : DateOnly.Parse(date);
+
     // two users with one log row each
     private async Task SeedAsync()
     {
