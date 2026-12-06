@@ -112,7 +112,7 @@
         </div>
 
         <div class="activity-pager">
-            <p class="activity-muted mb-0">Showing @logPage.FirstShown to @logPage.LastShown of @logPage.Total entries</p>
+            <p class="activity-muted mb-0">Showing @logPage.FirstShown to @logPage.LastShown of @logPage.Total @(logPage.Total == 1 ? "entry" : "entries")</p>
             <nav class="d-flex gap-2" aria-label="Log pages">
                 @if (logPage.HasPrevious)
                 {

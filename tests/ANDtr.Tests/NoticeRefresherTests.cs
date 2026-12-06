@@ -177,6 +177,26 @@ public sealed class NoticeRefresherTests : IDisposable
         Assert.Equal(["This file has no WEB_ADDRESS column, so that field is left as it is."], result.Warnings);
     }
 
+    // rows 3 and 4 of the sheet have a recall class that isn't a number
+    [Theory]
+    [InlineData(1, "1 row was skipped because its recall class or classification date couldn't be read (row 3).")]
+    [InlineData(2, "2 rows were skipped because their recall class or classification date couldn't be read (rows 3, 4).")]
+    public async Task RefreshAsync_SkippedRows_WarningMatchesTheCount(int skipped, string expected)
+    {
+        await using var db = await NewDatabaseAsync();
+        var rows = new List<object?[]> { Row("Z-1", "MNT") };
+        for (var i = 0; i < skipped; i++)
+        {
+            var bad = Row($"Z-{i + 2}", "MNT");
+            bad[7] = "not a class";
+            rows.Add(bad);
+        }
+
+        var result = await Refresher(db).RefreshAsync(Workbook([.. rows]), "a.xlsx", AdminId);
+
+        Assert.Equal([expected], result.Warnings);
+    }
+
     [Fact]
     public async Task RefreshAsync_MissingOptionalColumn_KeepsExistingValue()
     {

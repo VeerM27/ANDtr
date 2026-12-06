@@ -168,11 +168,16 @@ public sealed class NoticeRefresher(ApplicationDbContext db, ActivityLogger acti
         var warnings = sheet.MissingOptional
             .Select(column => $"This file has no {column} column, so that field is left as it is.")
             .ToList();
-        if (sheet.UnparsableRows.Count > 0)
+        var skipped = sheet.UnparsableRows;
+        if (skipped.Count == 1)
+        {
+            warnings.Add($"1 row was skipped because its recall class or classification date couldn't be read (row {skipped[0]}).");
+        }
+        else if (skipped.Count > 1)
         {
             warnings.Add(
-                $"{sheet.UnparsableRows.Count} rows were skipped because their recall class or classification date couldn't be read "
-                + $"(rows {string.Join(", ", sheet.UnparsableRows.Take(10))}).");
+                $"{skipped.Count} rows were skipped because their recall class or classification date couldn't be read "
+                + $"(rows {string.Join(", ", skipped.Take(10))}).");
         }
 
         return new RefreshResult(added, updated, unchanged, notInFile, warnings);

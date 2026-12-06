@@ -35,7 +35,7 @@
     <h1 class="h3">Dataset</h1>
 
     <section class="card-soft dataset-summary" aria-label="Current dataset">
-        <p class="dataset-total"><span class="dataset-count">@status.NoticeCount</span> notices in the database</p>
+        <p class="dataset-total"><span class="dataset-count">@status.NoticeCount</span> @(status.NoticeCount == 1 ? "notice" : "notices") in the database</p>
         @if (status.LastRefreshedAt is { } refreshedAt)
         {
             <p class="mb-1">
