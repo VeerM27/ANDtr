@@ -1,6 +1,7 @@
 @page
 @* Replaces Identity's own Lockout page. A deactivated user lands here after the right password,
-   and so would anyone locked out by too many wrong 2FA codes, so the wording covers both. *@
+   and so does anyone locked out for a few minutes after too many wrong passwords, so the wording
+   covers both. *@
 @{
     ViewData["Title"] = "Account unavailable";
 }
@@ -10,7 +11,7 @@
         <h1 class="h3 mb-3">Account unavailable</h1>
 
         <section class="card-soft">
-            <p>This account has been deactivated or locked, contact an admin.</p>
+            <p>This account has been deactivated, or locked for a few minutes after too many wrong passwords. Try again later, or contact an admin if it keeps happening.</p>
             <a class="btn btn-pill btn-pill-secondary" href="/Identity/Account/Login">Back to log in</a>
         </section>
     </div>
