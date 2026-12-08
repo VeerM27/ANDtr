@@ -33,7 +33,13 @@ public class SearchController(NoticeSearchService search, RiskReviewService revi
                 model.NoticeIdsInReview = review.ReviewNotices.Select(rn => rn.NoticeId).ToHashSet();
             }
         }
-
+// E2: Suggest a corrected keyword when no results are found
+if (model.Results.Count == 0 &&
+    !string.IsNullOrWhiteSpace(criteria.Keyword))
+{
+    ViewData["SuggestedKeyword"] =
+        await search.SuggestKeywordAsync(criteria.Keyword);
+}
         return View(model);
     }
 }
