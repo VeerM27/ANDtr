@@ -78,7 +78,39 @@ public class ReviewsController(RiskReviewService reviews, SharedReviewService sh
 
         return RedirectToAction(nameof(Details), new { id = reviewId });
     }
+    // E4: Add an employee comment to a specific notice
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddComment(
+        int reviewId,
+        int reviewNoticeId,
+        string? body,
+        bool isInternal = true)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            TempData["Message"] = "Comment cannot be empty.";
+            return RedirectToAction(nameof(Details),
+                new { id = reviewId });
+        }
 
+        var added = await reviews.AddCommentAsync(
+            reviewId,
+            reviewNoticeId,
+            body,
+            isInternal,
+            CurrentUserId);
+
+        if (!added)
+        {
+            return NotFound();
+        }
+
+        TempData["Message"] = "Comment added successfully.";
+
+        return RedirectToAction(nameof(Details),
+            new { id = reviewId });
+    }
     // POST /Reviews/Share/5: C3, shares the review with a customer organisation so they can comment
     [HttpPost]
     [ValidateAntiForgeryToken]

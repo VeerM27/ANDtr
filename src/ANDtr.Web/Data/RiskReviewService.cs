@@ -1,3 +1,4 @@
+
 using ANDtr.Web.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +12,10 @@ public enum AddNoticeResult
     NotFound
 }
 
-// Creates an employee's risk reviews and adds notices to them (user story E3).
-// Every method takes the owner's id, so an employee can only see or change their own reviews.
+// Creates an employee's risk reviews and adds notices to them.
 public class RiskReviewService(ApplicationDbContext db)
 {
-    // the employee's own reviews, newest first
+    // Get the employee's own reviews.
     public async Task<List<RiskReview>> GetReviewsAsync(string ownerId)
     {
         return await db.RiskReviews
@@ -26,8 +26,7 @@ public class RiskReviewService(ApplicationDbContext db)
             .ToListAsync();
     }
 
-    // one of the employee's reviews with its notices, who it's shared with and its comments (C3),
-    // or null if it doesn't exist or isn't theirs
+    // Get a review with its notices and comments.
     public async Task<RiskReview?> GetReviewAsync(int reviewId, string ownerId)
     {
         return await db.RiskReviews
@@ -40,7 +39,7 @@ public class RiskReviewService(ApplicationDbContext db)
             .FirstOrDefaultAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
     }
 
-    // acceptance criterion 1: a review has a name and belongs to the employee who made it
+    // Create a new review.
     public async Task<RiskReview> CreateAsync(string name, string ownerId)
     {
         var review = new RiskReview
@@ -55,19 +54,24 @@ public class RiskReviewService(ApplicationDbContext db)
         return review;
     }
 
-    // acceptance criteria 1 and 2: adds a notice to one of the employee's reviews, but never twice
-    public async Task<AddNoticeResult> AddNoticeAsync(int reviewId, int noticeId, string ownerId)
+    // Add a notice to an employee's review.
+    public async Task<AddNoticeResult> AddNoticeAsync(
+        int reviewId, int noticeId, string ownerId)
     {
-        var reviewIsTheirs = await db.RiskReviews.AnyAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
-        var noticeExists = await db.Notices.AnyAsync(n => n.Id == noticeId);
+        var reviewIsTheirs = await db.RiskReviews
+            .AnyAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
+
+        var noticeExists = await db.Notices
+            .AnyAsync(n => n.Id == noticeId);
 
         if (!reviewIsTheirs || !noticeExists)
         {
             return AddNoticeResult.NotFound;
         }
 
-        // the database also refuses duplicates (unique index), this check just lets us show a friendly message
-        var alreadyInReview = await db.ReviewNotices.AnyAsync(rn => rn.RiskReviewId == reviewId && rn.NoticeId == noticeId);
+        var alreadyInReview = await db.ReviewNotices
+            .AnyAsync(rn => rn.RiskReviewId == reviewId
+                && rn.NoticeId == noticeId);
 
         if (alreadyInReview)
         {
@@ -80,10 +84,91 @@ public class RiskReviewService(ApplicationDbContext db)
             NoticeId = noticeId,
             AddedAt = DateTime.UtcNow
         });
+
+        // C4: Notify customers when a new notice is added.
+        await NotifyReviewUpdateAsync(reviewId);
+
         await db.SaveChangesAsync();
         return AddNoticeResult.Added;
     }
 
-    // acceptance criterion 3: a recall is still open until it has a termination date
-    public static bool IsOpenRecall(Notice notice) => notice.TerminationDate is null;
+    // E4: Add a comment to a notice in an employee's review.
+    public async Task<bool> AddCommentAsync(
+        int reviewId,
+        int reviewNoticeId,
+        string body,
+        bool isInternal,
+        string ownerId)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return false;
+        }
+
+        var allowed = await db.ReviewNotices.AnyAsync(rn =>
+            rn.Id == reviewNoticeId &&
+            rn.RiskReviewId == reviewId &&
+            rn.RiskReview != null &&
+            rn.RiskReview.OwnerId == ownerId);
+
+        if (!allowed)
+        {
+            return false;
+        }
+
+        db.Set<Comment>().Add(new Comment
+        {
+            RiskReviewId = reviewId,
+            ReviewNoticeId = reviewNoticeId,
+            AuthorId = ownerId,
+            Body = body.Trim(),
+            IsInternal = isInternal,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        // C4: Only notify customers about customer-visible comments.
+        if (!isInternal)
+        {
+            await NotifyReviewUpdateAsync(reviewId);
+        }
+
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    // C4: Notify customers when a shared review is updated.
+    private async Task NotifyReviewUpdateAsync(int reviewId)
+    {
+        var review = await db.RiskReviews
+            .FirstOrDefaultAsync(r => r.Id == reviewId);
+
+        if (review is null ||
+            review.OrganisationId == null ||
+            review.SharedAt == null)
+        {
+            return;
+        }
+
+        var customerIds = await db.Users
+            .Where(u => u.OrganisationId == review.OrganisationId
+                && u.IsActive)
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        foreach (var customerId in customerIds)
+        {
+            db.Notifications.Add(new Notification
+            {
+                UserId = customerId,
+                RiskReviewId = review.Id,
+                Message = $"The review '{review.Name}' has been updated.",
+                CreatedAt = DateTime.UtcNow,
+                IsRead = false
+            });
+        }
+    }
+
+    // A recall is open until it has a termination date.
+    public static bool IsOpenRecall(Notice notice)
+        => notice.TerminationDate is null;
 }

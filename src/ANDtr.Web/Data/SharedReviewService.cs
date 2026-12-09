@@ -1,13 +1,12 @@
+
 using ANDtr.Web.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace ANDtr.Web.Data;
 
-// Everything about a review once it is shared with a customer organisation (user story C3):
-// sharing it, the customer's view of it, comments, and which reviews still need a reply.
 public class SharedReviewService(ApplicationDbContext db)
 {
-    // the customer organisations an employee can share a review with
+    // Get customer organisations.
     public async Task<List<CustomerOrganisation>> GetOrganisationsAsync()
     {
         return await db.CustomerOrganisations
@@ -16,11 +15,16 @@ public class SharedReviewService(ApplicationDbContext db)
             .ToListAsync();
     }
 
-    // shares one of the employee's own reviews with a customer organisation
-    public async Task<bool> ShareAsync(int reviewId, int organisationId, string ownerId)
+    // Share a review with a customer organisation.
+    public async Task<bool> ShareAsync(
+        int reviewId, int organisationId, string ownerId)
     {
-        var review = await db.RiskReviews.FirstOrDefaultAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
-        var organisationExists = await db.CustomerOrganisations.AnyAsync(o => o.Id == organisationId);
+        var review = await db.RiskReviews
+            .FirstOrDefaultAsync(r =>
+                r.Id == reviewId && r.OwnerId == ownerId);
+
+        var organisationExists = await db.CustomerOrganisations
+            .AnyAsync(o => o.Id == organisationId);
 
         if (review is null || !organisationExists)
         {
@@ -29,11 +33,31 @@ public class SharedReviewService(ApplicationDbContext db)
 
         review.OrganisationId = organisationId;
         review.SharedAt = DateTime.UtcNow;
+
+        // C4: Notify customers when a review is shared.
+        var customerIds = await db.Users
+            .Where(u => u.OrganisationId == organisationId
+                && u.IsActive)
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        foreach (var customerId in customerIds)
+        {
+            db.Notifications.Add(new Notification
+            {
+                UserId = customerId,
+                RiskReviewId = review.Id,
+                Message = $"A new review '{review.Name}' has been shared with you.",
+                CreatedAt = DateTime.UtcNow,
+                IsRead = false
+            });
+        }
+
         await db.SaveChangesAsync();
         return true;
     }
 
-    // the logged-in customer's organisation (customers have one, employees don't)
+    // Get the logged-in customer's organisation.
     public async Task<int?> GetOrganisationIdAsync(string userId)
     {
         return await db.Users
@@ -42,20 +66,22 @@ public class SharedReviewService(ApplicationDbContext db)
             .FirstOrDefaultAsync();
     }
 
-    // the reviews shared with an organisation, newest first
-    public async Task<List<RiskReview>> GetSharedReviewsAsync(int organisationId)
+    // Get shared reviews, newest first.
+    public async Task<List<RiskReview>> GetSharedReviewsAsync(
+        int organisationId)
     {
         return await db.RiskReviews
             .AsNoTracking()
             .Include(r => r.ReviewNotices)
-            .Where(r => r.OrganisationId == organisationId && r.SharedAt != null)
+            .Where(r => r.OrganisationId == organisationId
+                && r.SharedAt != null)
             .OrderByDescending(r => r.SharedAt)
             .ToListAsync();
     }
 
-    // one shared review with its notices, who shared it and the comments a customer may see
-    // (never internal ones), or null if it isn't shared with this organisation
-    public async Task<RiskReview?> GetSharedReviewAsync(int reviewId, int organisationId)
+    // Get a shared review without exposing internal comments.
+    public async Task<RiskReview?> GetSharedReviewAsync(
+        int reviewId, int organisationId)
     {
         return await db.RiskReviews
             .AsNoTracking()
@@ -64,22 +90,34 @@ public class SharedReviewService(ApplicationDbContext db)
             .Include(r => r.Owner)
             .Include(r => r.Comments.Where(c => !c.IsInternal))
                 .ThenInclude(c => c.Author)
-            .FirstOrDefaultAsync(r => r.Id == reviewId && r.OrganisationId == organisationId && r.SharedAt != null);
+            .FirstOrDefaultAsync(r =>
+                r.Id == reviewId
+                && r.OrganisationId == organisationId
+                && r.SharedAt != null);
     }
 
-    // C3 criterion 1: a customer comments on the whole review (no notice) or on one notice in it
-    public async Task<bool> AddCustomerCommentAsync(int reviewId, int? reviewNoticeId, string body, string customerId, int organisationId)
+    // C3: Add a customer comment.
+    public async Task<bool> AddCustomerCommentAsync(
+        int reviewId,
+        int? reviewNoticeId,
+        string body,
+        string customerId,
+        int organisationId)
     {
-        var isShared = await db.RiskReviews.AnyAsync(r => r.Id == reviewId && r.OrganisationId == organisationId && r.SharedAt != null);
+        var isShared = await db.RiskReviews.AnyAsync(r =>
+            r.Id == reviewId
+            && r.OrganisationId == organisationId
+            && r.SharedAt != null);
 
         if (!isShared || string.IsNullOrWhiteSpace(body))
         {
             return false;
         }
 
-        // a comment on a notice must be about a notice in THIS review
         if (reviewNoticeId is not null
-            && !await db.ReviewNotices.AnyAsync(rn => rn.Id == reviewNoticeId && rn.RiskReviewId == reviewId))
+            && !await db.ReviewNotices.AnyAsync(rn =>
+                rn.Id == reviewNoticeId
+                && rn.RiskReviewId == reviewId))
         {
             return false;
         }
@@ -93,16 +131,20 @@ public class SharedReviewService(ApplicationDbContext db)
             IsInternal = false,
             CreatedAt = DateTime.UtcNow
         });
+
         await db.SaveChangesAsync();
         return true;
     }
 
-    // the employee's reply on their own review, visible to the customer
-    public async Task<bool> AddEmployeeReplyAsync(int reviewId, string body, string ownerId)
+    // C3 and C4: Employee reply and customer notification.
+    public async Task<bool> AddEmployeeReplyAsync(
+        int reviewId, string body, string ownerId)
     {
-        var isTheirs = await db.RiskReviews.AnyAsync(r => r.Id == reviewId && r.OwnerId == ownerId);
+        var review = await db.RiskReviews
+            .FirstOrDefaultAsync(r =>
+                r.Id == reviewId && r.OwnerId == ownerId);
 
-        if (!isTheirs || string.IsNullOrWhiteSpace(body))
+        if (review is null || string.IsNullOrWhiteSpace(body))
         {
             return false;
         }
@@ -115,22 +157,57 @@ public class SharedReviewService(ApplicationDbContext db)
             IsInternal = false,
             CreatedAt = DateTime.UtcNow
         });
+
+        // C4: Notify customers when an employee replies.
+        if (review.OrganisationId != null
+            && review.SharedAt != null)
+        {
+            var customerIds = await db.Users
+                .Where(u =>
+                    u.OrganisationId == review.OrganisationId
+                    && u.IsActive)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var customerId in customerIds)
+            {
+                db.Notifications.Add(new Notification
+                {
+                    UserId = customerId,
+                    RiskReviewId = review.Id,
+                    Message = $"An employee has replied to the review '{review.Name}'.",
+                    CreatedAt = DateTime.UtcNow,
+                    IsRead = false
+                });
+            }
+        }
+
         await db.SaveChangesAsync();
         return true;
     }
 
-    // C3 criterion 2: the employee's reviews whose newest visible comment is from a customer,
-    // meaning nobody at the company has answered yet (customers belong to an organisation, employees don't)
-    public async Task<HashSet<int>> GetReviewIdsWithUnansweredQuestionsAsync(string ownerId)
+    // C3: Identify reviews with unanswered customer questions.
+    public async Task<HashSet<int>> GetReviewIdsWithUnansweredQuestionsAsync(
+        string ownerId)
     {
         var comments = await db.Comments
-            .Where(c => !c.IsInternal && c.RiskReview!.OwnerId == ownerId)
-            .Select(c => new { c.Id, c.RiskReviewId, c.CreatedAt, FromCustomer = c.Author!.OrganisationId != null })
+            .Where(c =>
+                !c.IsInternal
+                && c.RiskReview!.OwnerId == ownerId)
+            .Select(c => new
+            {
+                c.Id,
+                c.RiskReviewId,
+                c.CreatedAt,
+                FromCustomer = c.Author!.OrganisationId != null
+            })
             .ToListAsync();
 
         return comments
             .GroupBy(c => c.RiskReviewId)
-            .Where(g => g.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).Last().FromCustomer)
+            .Where(g => g.OrderBy(c => c.CreatedAt)
+                .ThenBy(c => c.Id)
+                .Last().FromCustomer)
             .Select(g => g.Key)
             .ToHashSet();
     }

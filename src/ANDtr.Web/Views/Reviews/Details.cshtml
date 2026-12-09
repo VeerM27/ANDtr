@@ -79,7 +79,53 @@ else
                 <td>@notice.CenterClassificationDate.ToString("dd/MM/yyyy")</td>
                 <td>@notice.ProductCodeName</td>
                 <td>@notice.FirmName</td>
-                <td>@notice.ManufacturerRecallReason</td>
+                <td>
+    @notice.ManufacturerRecallReason
+</td>
+</tr>
+
+<tr>
+    <td colspan="6">
+        <form method="post" asp-action="AddComment"
+              class="border rounded p-3 mb-2">
+
+            <input type="hidden" name="reviewId"
+                   value="@Model.Id" />
+
+            <input type="hidden" name="reviewNoticeId"
+                   value="@item.Id" />
+
+            <label class="form-label">
+                Employee comment
+            </label>
+
+            <textarea name="body"
+                      class="form-control mb-2"
+                      rows="3"
+                      placeholder="Enter your findings about this notice..."
+                      required maxlength="2000"></textarea>
+
+            <label class="form-label">
+                Comment visibility
+            </label>
+
+            <select name="isInternal"
+                    class="form-select mb-2">
+                <option value="true">
+                    Internal (Employees only)
+                </option>
+                <option value="false">
+                    Customer-visible
+                </option>
+            </select>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Add Comment
+            </button>
+
+        </form>
+    </td>
             </tr>
         }
     </table>
@@ -105,7 +151,22 @@ else
                     · @comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")
                     · @(aboutNotice is null ? "whole review" : "notice " + aboutNotice)
                 </div>
-                <div>@comment.Body</div>
+                <div class="mb-2">
+    @if (comment.IsInternal)
+    {
+        <span class="badge bg-warning text-dark">
+            Internal - Employees only
+        </span>
+    }
+    else
+    {
+        <span class="badge bg-success">
+            Customer-visible
+        </span>
+    }
+</div>
+
+<div>@comment.Body</div>
             </div>
         }
     </div>
